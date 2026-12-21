@@ -1,0 +1,16 @@
+# 所有模块的设置代码链接到同一个 PreferenceBundle。
+include $(THEOS)/makefiles/common.mk
+BUNDLE_NAME = FuckiOSPrefs
+FuckiOSPrefs_FILES = FIRootListController.m
+ifeq ($(FI_HAS_CLIPBOARD),1)
+FuckiOSPrefs_FILES += $(wildcard ../Modules/Clipboard/Settings/*.m) \
+ ../Modules/Clipboard/Shared/FCConfigStore.m ../Modules/Clipboard/Shared/FCIPCProtocol.m
+endif
+FuckiOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD)
+FuckiOSPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore
+FuckiOSPrefs_PRIVATE_FRAMEWORKS = Preferences
+FuckiOSPrefs_INSTALL_PATH = /Library/PreferenceBundles
+include $(THEOS_MAKE_PATH)/bundle.mk
+internal-stage::
+	$(ECHO_NOTHING)mkdir -p "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences"$(ECHO_END)
+	$(ECHO_NOTHING)cp entry.plist "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences/FuckiOSPrefs.plist"$(ECHO_END)

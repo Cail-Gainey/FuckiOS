@@ -1,0 +1,36 @@
+// 功能名称、版本范围与配置位置的唯一声明，不引用模块业务类。
+#pragma once
+#import "FIPreferencesIO.h"
+
+#ifndef FI_HAS_CLIPBOARD
+#define FI_HAS_CLIPBOARD 1
+#endif
+
+/** 返回剪贴板功能描述，运行时与设置使用同一份元数据。 */
+static inline NSDictionary *FIClipboardFeature(void) {
+    return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
+             @"maximumMajorExclusive": @17, @"domain": @"com.apple.Pasteboard", @"user": @"mobile",
+             @"configKey": @"FuckiOS.Clipboard.Config.v1", @"defaultEnabled": @YES,
+             @"controller": @"FCRootListController", @"notification": @"com.gainey.fuckios.clipboard.configChanged"};
+}
+
+/** 只返回参与本次构建的功能，移除模块后不保留设置入口。 */
+static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
+#if FI_HAS_CLIPBOARD
+    return @[FIClipboardFeature()];
+#else
+    return @[];
+#endif
+}
+
+/** 判断系统主版本是否落在功能声明的闭开区间。 */
+static inline BOOL FIFeatureSupportsMajorVersion(NSDictionary *feature, NSInteger major) {
+    return major >= [feature[@"minimumMajor"] integerValue] && major < [feature[@"maximumMajorExclusive"] integerValue];
+}
+
+/** 从模块配置读取总开关，缺失值使用统一默认值。 */
+static inline BOOL FIFeatureIsEnabled(NSDictionary *feature) {
+    id config = FIReadPreferenceObject(feature[@"domain"], feature[@"user"], feature[@"configKey"]);
+    id enabled = [config isKindOfClass:NSDictionary.class] ? config[@"enabled"] : nil;
+    return [enabled respondsToSelector:@selector(boolValue)] ? [enabled boolValue] : [feature[@"defaultEnabled"] boolValue];
+}

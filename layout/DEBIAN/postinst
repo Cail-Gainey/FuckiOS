@@ -1,0 +1,5 @@
+#!/bin/sh
+# 重新加载 daemon 和设置代码；SpringBoard 由安装器的注销操作重新加载。
+killall pasted >/dev/null 2>&1 || true
+killall Preferences >/dev/null 2>&1 || true
+exit 0

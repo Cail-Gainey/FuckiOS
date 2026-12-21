@@ -1,0 +1,7 @@
+.DS_Store
+.omx/
+.theos/
+packages/
+FuckClip_副本/
+__pycache__/
+*.pyc

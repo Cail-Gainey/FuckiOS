@@ -1,0 +1,9 @@
+{
+    entry = {
+        bundle = FuckiOSPrefs;
+        cell = PSLinkCell;
+        detail = FIRootListController;
+        isController = 1;
+        label = FuckiOS;
+    };
+}

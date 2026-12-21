@@ -1,0 +1,82 @@
+name: Build FuckiOS
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [rootless, roothide]
+    env:
+      THEOS: /Users/runner/theos
+      THEOS_COMMIT: 1d4b7190cead5f9ae7130724b8d435f449af506f
+      SDK_RELEASE: master-146e41f
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Cache Theos and iOS 16.5 SDK
+        id: cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /Users/runner/theos
+          key: theos-macos14-1d4b7190-sdk16.5-master146e41f-v1
+      - name: Install fixed toolchain
+        run: |
+          brew install dpkg
+          gh release download v2.1.5-procursus8 --repo ProcursusTeam/ldid --pattern ldid_macosx_x86_64 --dir "$RUNNER_TEMP"
+          echo 'd15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6  '"$RUNNER_TEMP/ldid_macosx_x86_64" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/ldid_macosx_x86_64"
+          sudo install -m 0755 "$RUNNER_TEMP/ldid_macosx_x86_64" /usr/local/bin/ldid
+          if [[ '${{ steps.cache.outputs.cache-hit }}' != 'true' ]]; then
+            git clone https://github.com/roothide/theos.git "$THEOS"
+            git -C "$THEOS" checkout "$THEOS_COMMIT"
+            git -C "$THEOS" submodule update --init --recursive
+            gh release download "$SDK_RELEASE" --repo theos/sdks --pattern iPhoneOS16.5.sdk.tar.xz --dir "$RUNNER_TEMP"
+            mkdir -p "$THEOS/sdks"
+            tar -xf "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" -C "$THEOS/sdks"
+          fi
+          test "$(git -C "$THEOS" rev-parse HEAD)" = "$THEOS_COMMIT"
+      - name: Validate source and behavior
+        run: |
+          python3 scripts/check_project.py
+          bash Tests/run.sh
+      - name: Build and verify empty collection first
+        run: |
+          make clean FI_MODULES='' THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          make package FINALPACKAGE=1 FI_MODULES='' THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          python3 scripts/verify_package.py ${{ matrix.scheme }} --empty
+          mkdir -p packages/empty
+          mv packages/*.deb packages/empty/
+      - name: Build and verify clipboard collection
+        run: |
+          make clean THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          python3 scripts/verify_package.py ${{ matrix.scheme }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: FuckiOS-${{ matrix.scheme }}
+          path: packages/**/*.deb
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: macos-14
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'FuckiOS-*' --dir artifacts
+      - uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          files: artifacts/*/*.deb
+          fail_on_unmatched_files: true
