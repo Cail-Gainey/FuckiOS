@@ -17,7 +17,9 @@
 - Objective-C iOS 语法检查与静态分析通过；plist、shell 配置检查通过。
 - 独立 code-reviewer 因服务 429 未完成评审；不能将主线程检查称作独立批准。
 
-GitHub Actions 构建与包检查结果等待获取；未经结果确认，不声明 deb 构建通过。
+GitHub Actions [运行 50855857136](https://github.com/Cail-Gainey/FuckiOS/actions/runs/50855857136) 已成功完成：rootless、roothide 两种方案均先生成并校验空合集，再生成并校验完整剪贴板插件包。构建代码提交为 `2cf943a`，验证包含包路径、唯一设置入口、两个必要注入目标、daemon 无 UIKit 链接、arm64/arm64e ABI 和 ad-hoc SHA-256 签名。两个 artifact 均已上传。
+
+此后只更新验证文档，不改变已通过构建的功能代码。独立评审及实机确认的缺口仍如上所述。
 
 ## 兼容证据补充
 
