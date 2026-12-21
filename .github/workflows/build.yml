@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-15-intel
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -49,9 +53,12 @@ jobs:
           chmod +x "$RUNNER_TEMP/ldid_macosx_x86_64"
           sudo install -m 0755 "$RUNNER_TEMP/ldid_macosx_x86_64" /usr/local/bin/ldid
           if [[ '${{ steps.cache.outputs.cache-hit }}' != 'true' ]]; then
-            git clone https://github.com/roothide/theos.git "$THEOS"
-            git -C "$THEOS" checkout "$THEOS_COMMIT"
-            git -C "$THEOS" submodule update --init --recursive
+            mkdir -p "$THEOS"
+            git -C "$THEOS" init
+            git -C "$THEOS" remote add origin https://github.com/roothide/theos.git
+            git -C "$THEOS" fetch --depth=1 origin "$THEOS_COMMIT"
+            git -C "$THEOS" checkout --detach FETCH_HEAD
+            git -C "$THEOS" submodule update --init --recursive --depth=1
             gh release download "$SDK_RELEASE" --repo theos/sdks --pattern iPhoneOS16.5.sdk.tar.xz --dir "$RUNNER_TEMP"
             mkdir -p "$THEOS/sdks"
             tar -xf "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" -C "$THEOS/sdks"
