@@ -2,7 +2,7 @@
 #import "FCBlockHelper.h"
 #import "../Shared/FCCompatibility.h"
 
-// Standard Apple clang Block ABI layout (stable across arm64 / arm64e iOS 12-18+)
+// 使用 Apple Clang Block ABI 布局读取实际签名，不假定私有回调的版本范围。
 enum {
     FC_BLOCK_HAS_COPY_DISPOSE = (1 << 25),
     FC_BLOCK_HAS_SIGNATURE    = (1 << 30),

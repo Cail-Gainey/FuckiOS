@@ -6,6 +6,7 @@
 #import "../Shared/FCTypes.h"
 #import "../Shared/FCConfigStore.h"
 #import "../Shared/FCIPCProtocol.h"
+#import "../../../Common/FIFeatureCatalog.h"
 #import <notify.h>
 
 @interface FCRootListController ()
@@ -32,7 +33,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"剪贴板拦截";
+    self.title = FIClipboardFeature()[@"name"];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(dismissTestPrompts:)
                                                 name:UIApplicationDidEnterBackgroundNotification object:nil];
 

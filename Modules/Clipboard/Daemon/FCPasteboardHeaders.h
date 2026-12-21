@@ -8,7 +8,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Private NSXPCConnection properties available on iOS 13-18+
+// 私有连接属性需逐项检测；完整系统版本可用范围尚未验证。
 @interface NSXPCConnection (FCPrivate)
 - (audit_token_t)auditToken;
 - (nullable dispatch_queue_t)_queue;
