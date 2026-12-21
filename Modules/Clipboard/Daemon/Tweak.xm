@@ -210,7 +210,7 @@ static void FCExtractCollectionInfo(id collectionObj, BOOL *outIsGeneral, NSStri
 
                 // Read ONLY already-inline in-memory data (never trigger remote dataProvider XPC!)
                 preview = FCInlinePreviewFromCollection(col, 0);
-
+            }
         }
     } @catch (NSException *ex) {
         static dispatch_once_t logOnce;
