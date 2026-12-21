@@ -30,6 +30,11 @@ static inline NSString *FCTextPreviewFromData(NSData *data, NSString *type) {
         text = [[NSString alloc] initWithBytes:data.bytes length:length - dropped encoding:encoding];
         if (text) break;
     }
+    // 字节上限可能落在组合字符中间，丢弃末尾整个字符簇以保持字符完整。
+    if (data.length > length && text.length) {
+        NSRange finalCharacter = [text rangeOfComposedCharacterSequenceAtIndex:text.length - 1];
+        text = [text substringToIndex:finalCharacter.location];
+    }
     text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     NSString *preview = FCTruncatedTextPreview(text);
     if (data.length > length && preview.length && ![preview hasSuffix:@"…"]) preview = [preview stringByAppendingString:@"…"];

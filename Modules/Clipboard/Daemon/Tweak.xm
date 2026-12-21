@@ -841,7 +841,8 @@ static FCDaemonProbeStatus FCScanPasteboardCapabilities(void) {
     for (unsigned int index = 0; index < count; index++) {
         Class cls = classes[index];
         const char *name = class_getName(cls);
-        if (!name || strncmp(name, "PB", 2) || !FCClassImplementsPasteboardServer(cls)) continue;
+        if (!name || strncmp(name, "PB", 2) || strcmp(name, "PBServerConnection") == 0
+            || !FCClassImplementsPasteboardServer(cls)) continue;
         unsigned int methodCount = 0;
         Method *methods = class_copyMethodList(cls, &methodCount);
         for (unsigned int methodIndex = 0; methodIndex < methodCount; methodIndex++) {
