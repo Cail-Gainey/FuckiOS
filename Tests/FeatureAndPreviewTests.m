@@ -77,6 +77,9 @@ int main(void) {
         for (NSUInteger index = 0; index < 100; index++) [expected appendString:family];
         [expected appendString:@"…"];
         FICheck([preview isEqualToString:expected], @"Composed emoji remain intact");
+        NSMutableString *largeCluster = [NSMutableString stringWithString:@"a"];
+        for (NSUInteger index = 0; index < 10000; index++) [largeCluster appendString:@"\u0301"];
+        FICheck([FCTruncatedTextPreview(largeCluster) isEqualToString:@"…"], @"Oversized single character cannot expand the prompt payload");
         FICheck([FCTruncatedTextPreview(@"读取\n中文") isEqualToString:@"读取\n中文"], @"Short multiline text retained");
         NSMutableString *longText = [NSMutableString string];
         for (NSUInteger index = 0; index < 10000; index++) [longText appendString:@"文"];

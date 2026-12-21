@@ -8,10 +8,12 @@ static inline NSString *FCTruncatedTextPreview(NSString *text) {
     NSMutableString *output = [NSMutableString string];
     __block NSUInteger count = 0;
     __block BOOL truncated = NO;
-    [text enumerateSubstringsInRange:NSMakeRange(0, text.length) options:NSStringEnumerationByComposedCharacterSequences
+    [text enumerateSubstringsInRange:NSMakeRange(0, text.length)
+        options:NSStringEnumerationByComposedCharacterSequences | NSStringEnumerationSubstringNotRequired
         usingBlock:^(NSString *part, NSRange range, NSRange enclosing, BOOL *stop) {
-            if (count == 100) { truncated = YES; *stop = YES; return; }
-            [output appendString:part];
+            // 单个异常长的组合字符也不能无限扩大弹窗载荷。
+            if (count == 100 || output.length + range.length > 4096) { truncated = YES; *stop = YES; return; }
+            [output appendString:[text substringWithRange:range]];
             count++;
         }];
     if (truncated) [output appendString:@"…"];
