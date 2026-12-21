@@ -25,6 +25,24 @@
 @end
 @implementation FITestCollection
 @end
+/** 模型替身保持真实串行队列接口，用于执行生产快照查询与超时分支。 */
+@interface PBPasteboardModel : NSObject
+@property (nonatomic, strong) dispatch_queue_t workQueue;
+@property (nonatomic, copy) NSDictionary *workQueue_pasteboardCache;
++ (instancetype)sharedModel;
+@end
+@implementation PBPasteboardModel
++ (instancetype)sharedModel {
+    static PBPasteboardModel *model;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        model = [self new];
+        model.workQueue = dispatch_queue_create("fuckios.tests.model", DISPATCH_QUEUE_SERIAL);
+        model.workQueue_pasteboardCache = @{};
+    });
+    return model;
+}
+@end
 @interface FITestMethodShapes : NSObject
 - (void)safe:(id)object count:(NSUInteger)count;
 - (void)unsafe:(double)value;
@@ -81,6 +99,21 @@ int main(void) {
         item.itemQueue_primaryData = representation.data;
         item.availableTypes = @[@"public.utf8-plain-text"];
         FICheck([FCPreviewForSnapshotCache(cache, collection.UUID.UUIDString, 0) isEqualToString:@"本次剪贴板文本"], @"Stored primary text data supplies current preview");
+        PBPasteboardModel *model = PBPasteboardModel.sharedModel;
+        model.workQueue_pasteboardCache = cache;
+        FICheck([FCPasteboardInlineSnapshot(collection.UUID.UUIDString, 0) isEqualToString:@"本次剪贴板文本"], @"Production snapshot query runs on the model queue");
+        dispatch_semaphore_t started = dispatch_semaphore_create(0);
+        dispatch_semaphore_t release = dispatch_semaphore_create(0);
+        dispatch_async(model.workQueue, ^{
+            dispatch_semaphore_signal(started);
+            dispatch_semaphore_wait(release, DISPATCH_TIME_FOREVER);
+        });
+        dispatch_semaphore_wait(started, DISPATCH_TIME_FOREVER);
+        CFAbsoluteTime before = CFAbsoluteTimeGetCurrent();
+        FICheck(!FCPasteboardInlineSnapshot(collection.UUID.UUIDString, 0), @"Busy model times out without stale preview");
+        FICheck(CFAbsoluteTimeGetCurrent() - before < 2.0, @"Preview query has a bounded wait");
+        dispatch_semaphore_signal(release);
+        dispatch_sync(model.workQueue, ^{});
         puts("PASS: feature boundaries/exclusion, hook signatures, Unicode/large-text preview, request snapshot identity");
     }
     return 0;
