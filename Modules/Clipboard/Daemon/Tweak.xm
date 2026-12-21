@@ -701,7 +701,7 @@ static void FCHookIOS16NativeAuthMethodIfPresent(Class cls, Method method, NSStr
 }
 
 static void FCHookPasteboardServerClass(Class rootCls) {
-    if (!rootCls) return;
+    if (!rootCls || ![FCConfigStore sharedStore].enabled) return;
     dispatch_sync(FCHookRegistryQueue(), ^{
         NSUInteger previousHookCount = FCRetainedHookMetadata().count;
         Class cls = rootCls;
@@ -893,7 +893,7 @@ static void FCScanAndHookLoadedPasteboardServers(void) {
 
 - (void)setExportedObject:(id)exportedObject {
     %orig;
-    if (exportedObject) {
+    if (exportedObject && [FCConfigStore sharedStore].enabled) {
         Class cls = [exportedObject class];
         if (FCClassImplementsPasteboardServer(cls)) {
             FCHookPasteboardServerClass(cls);
