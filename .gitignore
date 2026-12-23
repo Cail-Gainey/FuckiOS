@@ -2,6 +2,7 @@
 .omx/
 .theos/
 packages/
+site/
 FuckClip_副本/
 __pycache__/
 *.pyc

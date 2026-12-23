@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>FuckiOS 越狱源</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 8vh auto; padding: 0 1.25rem; line-height: 1.6; }
+    h1 { letter-spacing: -.04em; margin-bottom: .3rem; }
+    section { border: 1px solid #8886; border-radius: 1rem; padding: 1.25rem; margin: 1.25rem 0; }
+    h2 { margin-top: 0; }
+    code { display: block; overflow-wrap: anywhere; margin: 1rem 0; }
+    a { color: #397de5; text-underline-offset: .2em; }
+    .add { display: inline-block; background: #397de5; color: white; border-radius: .6rem; padding: .6rem 1rem; text-decoration: none; }
+    footer { margin-top: 2rem; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>FuckiOS 越狱源</h1>
+  <p>iOS 15–16 插件合集。请选择与你的越狱环境对应的源。</p>
+  <section>
+    <h2>RootHide</h2>
+    <p>Dopamine RootHide · iphoneos-arm64e</p>
+    <code>{{ROOTHIDE_URL}}</code>
+    <a class="add" href="sileo://source/{{ROOTHIDE_URL}}">添加到 Sileo</a>
+  </section>
+  <section>
+    <h2>Rootless</h2>
+    <p>标准 rootless · iphoneos-arm64</p>
+    <code>{{ROOTLESS_URL}}</code>
+    <a class="add" href="sileo://source/{{ROOTLESS_URL}}">添加到 Sileo</a>
+  </section>
+  <p>也可在包管理器中手动添加上面的地址。安装后注销；模块实机兼容性以项目验证记录为准。</p>
+  <footer><a href="https://github.com/Cail-Gainey/FuckiOS/releases">Tag 发布记录</a> · <a href="repository.json">源内版本清单</a></footer>
+</body>
+</html>

@@ -3,6 +3,7 @@
 set -euo pipefail
 FI_TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 "$FI_TEST_ROOT/Tests/PostInstallTests.py"
+python3 "$FI_TEST_ROOT/Tests/RepositoryTests.py"
 bash "$FI_TEST_ROOT/Modules/Clipboard/Tests/run.sh"
 if [[ -f "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh" ]]; then
     bash "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh"

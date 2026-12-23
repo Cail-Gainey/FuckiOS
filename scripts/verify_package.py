@@ -1,5 +1,6 @@
 """校验 CI 产物的路径、注入范围、架构、签名与唯一设置入口。"""
 import argparse
+import os
 from pathlib import Path
 import plistlib
 import struct
@@ -17,6 +18,8 @@ packages = list(Path("packages").glob(f"*_{expected_arch}.deb"))
 assert len(packages) == 1, f"Expected exactly one {expected_arch} package: {packages}"
 deb = packages[0]
 assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Architecture"], text=True).strip() == expected_arch
+if os.environ.get("PACKAGE_VERSION"):
+    assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Version"], text=True).strip() == os.environ["PACKAGE_VERSION"], "Tag and package version differ"
 with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
     extracted = Path(temporary)
     subprocess.run(["dpkg-deb", "-x", str(deb), temporary], check=True)
