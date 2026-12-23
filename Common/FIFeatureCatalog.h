@@ -10,6 +10,20 @@
 #define FI_HAS_APPJUMP 1
 #endif
 
+#ifndef FI_HAS_NOTIFILTER
+#define FI_HAS_NOTIFILTER 1
+#endif
+
+/** 返回通知过滤模块元数据，私有发布接口需宿主进程明确探测成功后才能开启。 */
+static inline NSDictionary *FINotiFilterFeature(void) {
+    return @{@"identifier": @"notifilter", @"name": @"通知过滤", @"minimumMajor": @15,
+             @"maximumMajorExclusive": @17, @"domain": @"com.gainey.fuckios.notifilter", @"user": @"mobile",
+             @"configKey": @"FuckiOS.NotiFilter.Config.v1", @"defaultEnabled": @YES,
+             @"controller": @"NFRootListController", @"notification": @"com.gainey.fuckios.notifilter.configChanged",
+             @"probeRequiredMask": @((1ULL << 0) | (1ULL << 2)), @"wakePasteboard": @NO,
+             @"requiresCapabilityProbe": @YES};
+}
+
 /** 返回剪贴板功能描述，运行时与设置使用同一份元数据。 */
 static inline NSDictionary *FIClipboardFeature(void) {
     return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
@@ -36,6 +50,9 @@ static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
 #endif
 #if FI_HAS_APPJUMP
     [features addObject:FIAppJumpFeature()];
+#endif
+#if FI_HAS_NOTIFILTER
+    [features addObject:FINotiFilterFeature()];
 #endif
     return [features copy];
 }

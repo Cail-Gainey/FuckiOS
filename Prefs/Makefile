@@ -10,7 +10,11 @@ ifeq ($(FI_HAS_APPJUMP),1)
 FuckiOSPrefs_FILES += $(wildcard ../Modules/AppJump/Settings/*.m) \
  ../Modules/AppJump/Shared/AJConfigStore.m
 endif
-FuckiOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP)
+ifeq ($(FI_HAS_NOTIFILTER),1)
+FuckiOSPrefs_FILES += $(wildcard ../Modules/NotiFilter/Settings/*.m) \
+ ../Modules/NotiFilter/Shared/NFConfigStore.m ../Modules/NotiFilter/Shared/NFRuleEngine.m
+endif
+FuckiOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP) -DFI_HAS_NOTIFILTER=$(FI_HAS_NOTIFILTER)
 FuckiOSPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore
 FuckiOSPrefs_PRIVATE_FRAMEWORKS = Preferences
 FuckiOSPrefs_INSTALL_PATH = /Library/PreferenceBundles

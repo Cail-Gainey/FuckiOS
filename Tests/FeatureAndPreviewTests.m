@@ -69,7 +69,10 @@ int main(void) {
         NSDictionary *appJump = FIAppJumpFeature();
         FICheck(!FIFeatureSupportsMajorVersion(appJump, 14) && FIFeatureSupportsMajorVersion(appJump, 15)
             && FIFeatureSupportsMajorVersion(appJump, 16) && !FIFeatureSupportsMajorVersion(appJump, 17), @"AppJump system boundaries");
-        FICheck(FIBuiltFeatures().count == (NSUInteger)(FI_HAS_CLIPBOARD + FI_HAS_APPJUMP), @"Excluded modules disappear from feature catalog");
+        NSDictionary *notiFilter = FINotiFilterFeature();
+        FICheck(!FIFeatureSupportsMajorVersion(notiFilter, 14) && FIFeatureSupportsMajorVersion(notiFilter, 15)
+            && FIFeatureSupportsMajorVersion(notiFilter, 16) && !FIFeatureSupportsMajorVersion(notiFilter, 17), @"NotiFilter system boundaries");
+        FICheck(FIBuiltFeatures().count == (NSUInteger)(FI_HAS_CLIPBOARD + FI_HAS_APPJUMP + FI_HAS_NOTIFILTER), @"Excluded modules disappear from feature catalog");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(safe:count:)), 9), @"Safe hook shape");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(onewaySafe:)), 9), @"Oneway void hook shape");
         FICheck(!FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(unsafe:)), 9)

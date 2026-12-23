@@ -120,11 +120,11 @@
     [self reloadSpecifiers];
 }
 
-/** 根据系统范围与探测结论决定是否允许开启；未收到否定响应时不锁死受支持系统的开关。 */
+/** 根据系统范围和模块声明决定探测策略；需要明确能力响应的模块在确认前保持置灰。 */
 - (BOOL)isAvailable:(NSDictionary *)feature {
     if (!feature || !FIFeatureSupportsMajorVersion(feature, [self operatingSystemMajorVersion])) return NO;
     NSNumber *capability = self.capabilities[feature[@"identifier"]];
-    return capability ? capability.boolValue : YES;
+    return capability ? capability.boolValue : ![feature[@"requiresCapabilityProbe"] boolValue];
 }
 - (NSArray *)specifiers {
     if (!_specifiers) {

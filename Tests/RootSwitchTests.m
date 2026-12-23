@@ -143,6 +143,17 @@ int main(void) {
             NSString *groupID = [NSString stringWithFormat:@"%@_group", identifier];
             PSSpecifier *group = FIFindSpecifier(specs, groupID);
             PSSpecifier *toggle = FIFindSpecifier(specs, identifier);
+            if ([feature[@"requiresCapabilityProbe"] boolValue]) {
+                FICheck(![[toggle propertyForKey:@"enabled"] boolValue], @"Private notification API requires an explicit capability response");
+                [root setPreferenceValue:@NO specifier:toggle];
+                [root setPreferenceValue:@YES specifier:toggle];
+                FICheck(![FIStoredFeatureConfig(feature)[@"enabled"] boolValue], @"Unconfirmed NotiFilter cannot be enabled");
+                root.probeSequences[identifier] = @42;
+                [root handleProbeState:(42ULL << 8) | [feature[@"probeRequiredMask"] unsignedLongLongValue] forFeature:feature];
+                specs = [root specifiers];
+                toggle = FIFindSpecifier(specs, identifier);
+                [root setPreferenceValue:@YES specifier:toggle];
+            }
             FICheck(group != nil && toggle != nil && ![group.identifier isEqualToString:toggle.identifier],
                     @"Group and toggle specifiers have distinct identifiers");
             FICheck(toggle.cellType == PSSwitchCell && [[toggle propertyForKey:@"enabled"] boolValue],

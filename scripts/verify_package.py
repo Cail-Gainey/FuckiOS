@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
         "FuckiOSClipboardDaemon.dylib",
         "FuckiOSClipboardUI.dylib",
         "FuckiOSAppJump.dylib",
+        "FuckiOSNotiFilter.dylib",
     }
     assert {p.name for p in tweaks} == expected, f"Unexpected tweaks: {[p.name for p in tweaks]}"
     for binary in tweaks:
