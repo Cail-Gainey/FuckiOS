@@ -6,9 +6,9 @@
 
 # 项目信息（未填写的项，开工前向我确认）
 - 功能清单：【填写】
-- 目标 iOS 版本范围：【iOS15-iOS16】
-- 越狱环境：【rootless / roothide / rootful】
-- 测试设备与架构：【型号、系统版本、arm64 / arm64e】
+- 目标 iOS 版本范围：iOS15-iOS16
+- 越狱环境：rootless / roothide
+- 测试设备与架构：iPhone 14 Pro Max、iOS16.5.1、Dopamine Roothide
 
 # 架构要求
 - 每个功能是一个独立模块（Theos subproject），可单独启停和移除，模块之间不互相依赖。

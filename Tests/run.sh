@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# 公共行为检查与模块原有回归测试；不安装 Theos、不改用户偏好。
+# 公共行为检查与各模块回归测试；不安装 Theos、不改用户偏好。
 set -euo pipefail
 FI_TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bash "$FI_TEST_ROOT/Modules/Clipboard/Tests/run.sh"
+if [[ -f "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh" ]]; then
+    bash "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh"
+fi
 FI_TEST_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/fuckios-tests.XXXXXX")"
 trap 'rm -rf "$FI_TEST_OUTPUT"' EXIT
-for feature_enabled in 0 1; do
-    clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
-        -DFI_HAS_CLIPBOARD="$feature_enabled" "$FI_TEST_ROOT/Tests/FeatureAndPreviewTests.m" \
-        -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/features-$feature_enabled"
-    "$FI_TEST_OUTPUT/features-$feature_enabled"
+for clip_enabled in 0 1; do
+    for jump_enabled in 0 1; do
+        clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+            -DFI_HAS_CLIPBOARD="$clip_enabled" -DFI_HAS_APPJUMP="$jump_enabled" \
+            "$FI_TEST_ROOT/Tests/FeatureAndPreviewTests.m" \
+            -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled"
+        "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled"
+    done
 done
 mkdir -p "$FI_TEST_OUTPUT/UIKit"
 cat <<'EOF' > "$FI_TEST_OUTPUT/UIKit/UIKit.h"

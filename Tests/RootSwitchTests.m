@@ -186,6 +186,14 @@ int main(void) {
         FICheck(![FIStoredFeatureConfig(clipboard)[@"enabled"] boolValue],
                 @"Unavailable clipboard toggle refuses enabling");
 
+#ifdef FI_HAS_APPJUMP
+        NSDictionary *appJump = FIAppJumpFeature();
+        root.probeSequences[@"appjump"] = @(seq);
+        [root handleProbeState:(seq << 8) | (1ULL << 0) forFeature:appJump];
+        PSSpecifier *ajToggle = FIFindSpecifier([root specifiers], @"appjump");
+        FICheck(![root isAvailable:appJump] && ![[ajToggle propertyForKey:@"enabled"] boolValue],
+                @"Missing core API disables appjump toggle");
+#endif
 
         // 4. 明确确认能力齐备后，开关恢复可用并可重新启用。
         uint64_t seq2 = 0x12346ULL;
@@ -197,6 +205,13 @@ int main(void) {
         [root setPreferenceValue:@YES specifier:toggle];
         FICheck([[root readPreferenceValue:toggle] boolValue], @"Confirmed clipboard toggle can be enabled");
 
+#ifdef FI_HAS_APPJUMP
+        root.probeSequences[@"appjump"] = @(seq2);
+        [root handleProbeState:(seq2 << 8) | (1ULL << 0) | (1ULL << 2) forFeature:appJump];
+        ajToggle = FIFindSpecifier([root specifiers], @"appjump");
+        FICheck([root isAvailable:appJump] && [[ajToggle propertyForKey:@"enabled"] boolValue],
+                @"Confirmed appjump capability enables toggle");
+#endif
 
         // 5. 不支持的系统版本（iOS 14 / iOS 17）置灰且无法开启。
         for (NSNumber *major in @[@14, @17]) {

@@ -2,7 +2,7 @@ Package: com.gainey.fuckios
 Name: FuckiOS
 Version: 0.1.0
 Architecture: iphoneos-arm
-Description: Modular iOS 15-16 tweaks with system clipboard access controls.
+Description: Modular iOS 15-16 tweaks for clipboard access and cross-app jump interception.
 Maintainer: Gainey
 Author: Gainey
 Section: Tweaks

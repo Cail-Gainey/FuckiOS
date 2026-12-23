@@ -65,8 +65,11 @@ int main(void) {
     @autoreleasepool {
         NSDictionary *feature = FIClipboardFeature();
         FICheck(!FIFeatureSupportsMajorVersion(feature, 14) && FIFeatureSupportsMajorVersion(feature, 15)
-            && FIFeatureSupportsMajorVersion(feature, 16) && !FIFeatureSupportsMajorVersion(feature, 17), @"System boundaries");
-        FICheck(FIBuiltFeatures().count == FI_HAS_CLIPBOARD, @"Excluded modules disappear from feature catalog");
+            && FIFeatureSupportsMajorVersion(feature, 16) && !FIFeatureSupportsMajorVersion(feature, 17), @"Clipboard system boundaries");
+        NSDictionary *appJump = FIAppJumpFeature();
+        FICheck(!FIFeatureSupportsMajorVersion(appJump, 14) && FIFeatureSupportsMajorVersion(appJump, 15)
+            && FIFeatureSupportsMajorVersion(appJump, 16) && !FIFeatureSupportsMajorVersion(appJump, 17), @"AppJump system boundaries");
+        FICheck(FIBuiltFeatures().count == (NSUInteger)(FI_HAS_CLIPBOARD + FI_HAS_APPJUMP), @"Excluded modules disappear from feature catalog");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(safe:count:)), 9), @"Safe hook shape");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(onewaySafe:)), 9), @"Oneway void hook shape");
         FICheck(!FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(unsafe:)), 9)

@@ -27,8 +27,12 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
     assert [p.name for p in entries] == ["FuckiOSPrefs.plist"]
     binaries = [bundles[0] / "FuckiOSPrefs"]
     tweaks = list(library.glob("MobileSubstrate/DynamicLibraries/*.dylib"))
-    expected = set() if args.empty else {"FuckiOSClipboardDaemon.dylib", "FuckiOSClipboardUI.dylib"}
-    assert {p.name for p in tweaks} == expected
+    expected = set() if args.empty else {
+        "FuckiOSClipboardDaemon.dylib",
+        "FuckiOSClipboardUI.dylib",
+        "FuckiOSAppJump.dylib",
+    }
+    assert {p.name for p in tweaks} == expected, f"Unexpected tweaks: {[p.name for p in tweaks]}"
     for binary in tweaks:
         filtering = plistlib.loads(binary.with_suffix(".plist").read_bytes())["Filter"]
         if "Daemon" in binary.name:
@@ -51,4 +55,4 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
         subprocess.run(["codesign", "--verify", "--strict", "--verbose=2", str(binary)], check=True)
         metadata = subprocess.run(["codesign", "-d", "--verbose=4", str(binary)], capture_output=True, text=True, check=True).stderr
         assert "Signature=adhoc" in metadata and "sha256" in metadata
-print(f"PASS: {args.scheme} {'empty' if args.empty else 'clipboard'} package")
+print(f"PASS: {args.scheme} {'empty' if args.empty else 'full'} package")

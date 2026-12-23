@@ -6,6 +6,10 @@
 #define FI_HAS_CLIPBOARD 1
 #endif
 
+#ifndef FI_HAS_APPJUMP
+#define FI_HAS_APPJUMP 1
+#endif
+
 /** 返回剪贴板功能描述，运行时与设置使用同一份元数据。 */
 static inline NSDictionary *FIClipboardFeature(void) {
     return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
@@ -15,13 +19,25 @@ static inline NSDictionary *FIClipboardFeature(void) {
              @"probeRequiredMask": @((1ULL << 3) | (1ULL << 4)), @"wakePasteboard": @YES};
 }
 
+/** 返回应用跳转拦截功能描述，运行时与设置使用同一份元数据。 */
+static inline NSDictionary *FIAppJumpFeature(void) {
+    return @{@"identifier": @"appjump", @"name": @"应用跳转拦截", @"minimumMajor": @15,
+             @"maximumMajorExclusive": @17, @"domain": @"com.gainey.fuckios.appjump", @"user": @"mobile",
+             @"configKey": @"FuckiOS.AppJump.Config.v1", @"defaultEnabled": @YES,
+             @"controller": @"AJRootListController", @"notification": @"com.gainey.fuckios.appjump.configChanged",
+             @"probeRequiredMask": @((1ULL << 0) | (1ULL << 2)), @"wakePasteboard": @NO};
+}
+
 /** 只返回参与本次构建的功能，移除模块后不保留设置入口。 */
 static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
+    NSMutableArray<NSDictionary *> *features = [NSMutableArray array];
 #if FI_HAS_CLIPBOARD
-    return @[FIClipboardFeature()];
-#else
-    return @[];
+    [features addObject:FIClipboardFeature()];
 #endif
+#if FI_HAS_APPJUMP
+    [features addObject:FIAppJumpFeature()];
+#endif
+    return [features copy];
 }
 
 /** 判断系统主版本是否落在功能声明的闭开区间。 */

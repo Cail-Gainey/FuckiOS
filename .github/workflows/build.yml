@@ -82,7 +82,7 @@ jobs:
           python3 scripts/verify_package.py ${{ matrix.scheme }} --empty
           mkdir -p packages/empty
           mv packages/*.deb packages/empty/
-      - name: Build and verify clipboard collection
+      - name: Build and verify full collection
         run: |
           make clean THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
