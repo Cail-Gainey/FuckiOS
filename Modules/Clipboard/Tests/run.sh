@@ -68,6 +68,17 @@ dispatch = manager.split('- (void)handleIncomingPromptRequest:', 1)[1].split('- 
     + '@implementation FCPromptManager\n- (void)sendAckForRequest:' + ack
     + '- (void)discardTestPrompts' + discard
     + '- (void)handleIncomingPromptRequest:' + dispatch + '\n@end\n')
+daemon = (root / 'Daemon/Tweak.xm').read_text()
+(output / 'HookInstallationTypes.inc').write_text(
+    'typedef NS_ENUM(NSInteger, FCHookKind)' + daemon.split('typedef NS_ENUM(NSInteger, FCHookKind)', 1)[1]
+    .split('#pragma mark - Caller Identity Resolution', 1)[0]
+    + 'static const NSUInteger FCMaxHookArgs' + daemon.split('static const NSUInteger FCMaxHookArgs', 1)[1]
+    .split('static BOOL FCIsBlockObject', 1)[0])
+(output / 'HookInstallationProduction.inc').write_text(
+    'static IMP FCCreateTrampolineIMP' + daemon.split('static IMP FCCreateTrampolineIMP', 1)[1]
+    .split('static void FCHookIOS16NativeAuthMethodIfPresent', 1)[0]
+    + 'static void FCHookPasteboardServerClass' + daemon.split('static void FCHookPasteboardServerClass', 1)[1]
+    .split('static BOOL FCClassImplementsPasteboardServer', 1)[0])
 PY
 clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     -I "$FC_ROOT/Tests" -I "$FC_TEST_DIR" \
@@ -84,3 +95,8 @@ clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     "$FC_ROOT/Tests/PreferencesShim.m" "$FC_ROOT/Shared/FCConfigStore.m" "$FC_ROOT/Shared/FCIPCProtocol.m" \
     -framework Foundation -framework CoreFoundation -o "$FC_TEST_DIR/prompt-dispatch-tests"
 "$FC_TEST_DIR/prompt-dispatch-tests"
+
+clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+    -I "$FC_TEST_DIR" "$FC_ROOT/Tests/HookInstallationTests.m" \
+    -framework Foundation -o "$FC_TEST_DIR/hook-installation-tests"
+"$FC_TEST_DIR/hook-installation-tests"

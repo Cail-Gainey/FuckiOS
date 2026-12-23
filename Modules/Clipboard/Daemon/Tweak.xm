@@ -728,14 +728,9 @@ static void FCHookPasteboardServerClass(Class rootCls) {
                     continue;
                 }
 
-                // Verify return type is void and argument count is supported (1..9)
-                char *retType = method_copyReturnType(m);
-                BOOL isVoid = (retType && retType[0] == 'v');
-                if (retType) free(retType);
-                if (!isVoid) continue;
-
+                // 与能力探测使用同一检查，oneway void 的 Vv 编码同样可安全安装。
+                if (!FIMethodHasWordArguments(m, FCMaxHookArgs)) continue;
                 unsigned int totalArgs = method_getNumberOfArguments(m);
-                if (totalArgs < 3 || (totalArgs - 2) > FCMaxHookArgs) continue;
 
                 NSUInteger paramCount = totalArgs - 2;
                 BOOL allSafe = YES;
