@@ -79,6 +79,10 @@ daemon = (root / 'Daemon/Tweak.xm').read_text()
     .split('static void FCHookIOS16NativeAuthMethodIfPresent', 1)[0]
     + 'static void FCHookPasteboardServerClass' + daemon.split('static void FCHookPasteboardServerClass', 1)[1]
     .split('static BOOL FCClassImplementsPasteboardServer', 1)[0])
+probe = source.split('- (void)triggerTestPopup', 1)[1].split('- (void)confirmResetAllRules', 1)[0]
+(output / 'RootProbeFixture.m').write_text(
+    '#import "ProbeDispatchFixture.h"\n@implementation FCRootListController\n'
+    + '- (void)triggerTestPopup' + probe + '\n@end\n')
 PY
 clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     -I "$FC_ROOT/Tests" -I "$FC_TEST_DIR" \
@@ -100,3 +104,10 @@ clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     -I "$FC_TEST_DIR" "$FC_ROOT/Tests/HookInstallationTests.m" \
     -framework Foundation -o "$FC_TEST_DIR/hook-installation-tests"
 "$FC_TEST_DIR/hook-installation-tests"
+
+clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+    -I "$FC_ROOT/Tests" -I "$FC_TEST_DIR" -include "$FC_ROOT/Tests/PreferencesShim.h" \
+    "$FC_TEST_DIR/RootProbeFixture.m" "$FC_ROOT/Tests/ProbeDispatchTests.m" \
+    "$FC_ROOT/Tests/PreferencesShim.m" "$FC_ROOT/Shared/FCConfigStore.m" "$FC_ROOT/Shared/FCIPCProtocol.m" \
+    -framework Foundation -framework CoreFoundation -o "$FC_TEST_DIR/probe-dispatch-tests"
+"$FC_TEST_DIR/probe-dispatch-tests"

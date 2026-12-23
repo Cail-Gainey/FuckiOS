@@ -1,5 +1,6 @@
 #!/bin/sh
-# 重新加载 daemon 和设置代码；SpringBoard 由安装器的注销操作重新加载。
-killall pasted >/dev/null 2>&1 || true
-killall Preferences >/dev/null 2>&1 || true
+# 沿用参考项目的强制重启，让下次剪贴板请求加载新版 daemon；精确回退匹配进程名。
+killall -9 pasted >/dev/null 2>&1 || pkill -9 -x pasted >/dev/null 2>&1 || true
+# 设置进程无法替换已加载的 PreferenceBundle；SpringBoard 由安装器注销后重新加载。
+killall Preferences >/dev/null 2>&1 || pkill -x Preferences >/dev/null 2>&1 || true
 exit 0

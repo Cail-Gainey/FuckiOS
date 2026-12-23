@@ -2,6 +2,7 @@
 # 公共行为检查与各模块回归测试；不安装 Theos、不改用户偏好。
 set -euo pipefail
 FI_TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$FI_TEST_ROOT/Tests/PostInstallTests.py"
 bash "$FI_TEST_ROOT/Modules/Clipboard/Tests/run.sh"
 if [[ -f "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh" ]]; then
     bash "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh"

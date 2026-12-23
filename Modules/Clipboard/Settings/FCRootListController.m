@@ -238,11 +238,13 @@
     // 新鲜探测先验证 pasted 和请求可读性，结果只改变测试内容，不改变读写规则。
     __block BOOL finished = NO;
     __block int responseToken = NOTIFY_TOKEN_INVALID;
+    __block int requestToken = NOTIFY_TOKEN_INVALID;
     __weak typeof(self) weakSelf = self;
     void (^finishProbe)(FCDaemonProbeStatus) = ^(FCDaemonProbeStatus status) {
         if (finished) return;
         finished = YES;
         if (responseToken != NOTIFY_TOKEN_INVALID) notify_cancel(responseToken);
+        if (requestToken != NOTIFY_TOKEN_INVALID) notify_cancel(requestToken);
         // 离开设置后不再投递延迟测试，避免它出现在真实应用中。
         if (!weakSelf || !weakSelf.testContextActive || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
 
@@ -273,20 +275,33 @@
             finishProbe((FCDaemonProbeStatus)(packed & 0xFF));
         }
     });
-    int requestToken = NOTIFY_TOKEN_INVALID;
     uint32_t requestStatus = notify_register_check(FCNotifyDaemonProbeRequest, &requestToken);
     if (responseStatus != NOTIFY_STATUS_OK || requestStatus != NOTIFY_STATUS_OK) {
-        if (requestToken != NOTIFY_TOKEN_INVALID) notify_cancel(requestToken);
         finishProbe(0);
         return;
     }
     uint32_t stateStatus = notify_set_state(requestToken, req.requestSeq);
     uint32_t postStatus = notify_post(FCNotifyDaemonProbeRequest);
-    notify_cancel(requestToken);
     if (stateStatus != NOTIFY_STATUS_OK || postStatus != NOTIFY_STATUS_OK) {
         finishProbe(0);
         return;
     }
+    // 保持请求令牌到探测完成；服务冷启动时通过公开元数据查询唤起，不读取剪贴板文本。
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        (void)UIPasteboard.generalPasteboard.hasStrings;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (finished) return;
+            if (!weakSelf.testContextActive || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+                finishProbe(0);
+                return;
+            }
+            notify_post(FCNotifyDaemonProbeRequest);
+            // 首次请求可能早于 daemon 的监听注册，最多再补发一次。
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 400 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+                if (!finished) notify_post(FCNotifyDaemonProbeRequest);
+            });
+        });
+    });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ finishProbe(0); });
 }
 

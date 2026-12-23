@@ -18,6 +18,10 @@ assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Architecture"], tex
 with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
     extracted = Path(temporary)
     subprocess.run(["dpkg-deb", "-x", str(deb), temporary], check=True)
+    subprocess.run(["dpkg-deb", "--control", str(deb), str(extracted / "DEBIAN")], check=True)
+    postinst = extracted / "DEBIAN/postinst"
+    assert postinst.stat().st_mode & 0o111, "Post-install script is not executable"
+    assert postinst.read_bytes() == (Path(__file__).resolve().parents[1] / "layout/DEBIAN/postinst").read_bytes(), "Package contains an outdated post-install script"
     base = extracted / "var/jb" if args.scheme == "rootless" else extracted
     assert not (base / "var/jb").exists(), "Duplicated or invalid jailbreak prefix"
     library = base / "Library"
