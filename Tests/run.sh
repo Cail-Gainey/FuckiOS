@@ -11,3 +11,46 @@ for feature_enabled in 0 1; do
         -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/features-$feature_enabled"
     "$FI_TEST_OUTPUT/features-$feature_enabled"
 done
+mkdir -p "$FI_TEST_OUTPUT/UIKit"
+cat <<'EOF' > "$FI_TEST_OUTPUT/UIKit/UIKit.h"
+#import <Foundation/Foundation.h>
+NS_ASSUME_NONNULL_BEGIN
+@protocol UITableViewDelegate <NSObject>
+@end
+@protocol UITableViewDataSource <NSObject>
+@end
+@interface UITableView : NSObject
+@end
+@interface UIImage : NSObject
+@end
+@interface UIViewController : NSObject
+@property (nonatomic, copy, nullable) NSString *title;
+- (void)viewDidLoad;
+- (void)viewWillAppear:(BOOL)animated;
+@end
+@interface UIPasteboard : NSObject
+@property (nonatomic, readonly) BOOL hasStrings;
++ (instancetype)generalPasteboard;
+@end
+NS_ASSUME_NONNULL_END
+EOF
+cat <<'EOF' > "$FI_TEST_OUTPUT/RootPrefsShim.h"
+#import <Foundation/Foundation.h>
+#import <CoreFoundation/CoreFoundation.h>
+#import <notify.h>
+CFPropertyListRef FITestPreferencesCopyValue(CFStringRef key, CFStringRef domain, CFStringRef user, CFStringRef host) CF_RETURNS_RETAINED;
+void FITestPreferencesSetValue(CFStringRef key, CFPropertyListRef value, CFStringRef domain, CFStringRef user, CFStringRef host);
+Boolean FITestPreferencesSynchronize(CFStringRef domain, CFStringRef user, CFStringRef host);
+uint32_t FITestNotifyPost(const char *name);
+#define CFPreferencesCopyValue FITestPreferencesCopyValue
+#define CFPreferencesSetValue FITestPreferencesSetValue
+#define CFPreferencesSynchronize FITestPreferencesSynchronize
+#define notify_post FITestNotifyPost
+EOF
+clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+    -I "$FI_TEST_OUTPUT" \
+    -include "$FI_TEST_OUTPUT/RootPrefsShim.h" \
+    "$FI_TEST_ROOT/Prefs/FIRootListController.m" \
+    "$FI_TEST_ROOT/Tests/RootSwitchTests.m" \
+    -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/root-switch-tests"
+"$FI_TEST_OUTPUT/root-switch-tests"

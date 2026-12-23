@@ -11,7 +11,8 @@ static inline NSDictionary *FIClipboardFeature(void) {
     return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
              @"maximumMajorExclusive": @17, @"domain": @"com.apple.Pasteboard", @"user": @"mobile",
              @"configKey": @"FuckiOS.Clipboard.Config.v1", @"defaultEnabled": @YES,
-             @"controller": @"FCRootListController", @"notification": @"com.gainey.fuckios.clipboard.configChanged"};
+             @"controller": @"FCRootListController", @"notification": @"com.gainey.fuckios.clipboard.configChanged",
+             @"probeRequiredMask": @((1ULL << 3) | (1ULL << 4)), @"wakePasteboard": @YES};
 }
 
 /** 只返回参与本次构建的功能，移除模块后不保留设置入口。 */

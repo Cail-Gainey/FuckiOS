@@ -6,7 +6,9 @@
 @interface FIRootListController ()
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *capabilities;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *probeSequences;
+@property (nonatomic, strong) NSMutableSet<NSString *> *probeAnswered;
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *notificationTokens;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *requestTokens;
 @end
 
 @implementation FIRootListController
@@ -14,12 +16,18 @@
     if ((self = [super init])) {
         _capabilities = [NSMutableDictionary dictionary];
         _probeSequences = [NSMutableDictionary dictionary];
+        _probeAnswered = [NSMutableSet set];
         _notificationTokens = [NSMutableArray array];
+        _requestTokens = [NSMutableDictionary dictionary];
     }
     return self;
 }
 - (void)dealloc {
     for (NSNumber *token in self.notificationTokens) notify_cancel(token.intValue);
+    for (NSNumber *token in self.requestTokens.allValues) notify_cancel(token.intValue);
+}
+- (NSInteger)operatingSystemMajorVersion {
+    return NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -32,53 +40,106 @@
         if (notify_register_dispatch(response.UTF8String, &token, dispatch_get_main_queue(), ^(int receivedToken) {
             uint64_t state = 0;
             if (notify_get_state(receivedToken, &state) != NOTIFY_STATUS_OK) return;
-            typeof(self) self = weakSelf;
-            if (!self || (state >> 8) != self.probeSequences[identifier].unsignedLongLongValue) return;
-            // 核心读写能力由实际 daemon 判断，单纯已加载不代表可拦截。
-            self.capabilities[identifier] = @((state & ((1 << 3) | (1 << 4))) == ((1 << 3) | (1 << 4)));
-            self->_specifiers = nil;
-            [self reloadSpecifiers];
+            [weakSelf handleProbeState:state forFeature:feature];
         }) == NOTIFY_STATUS_OK) [self.notificationTokens addObject:@(token)];
     }
 }
+
+/** 保持探测请求令牌有效并发布当前序号，避免刚取消令牌导致状态丢失。 */
+- (void)postProbeRequestForIdentifier:(NSString *)identifier sequence:(uint64_t)sequence {
+    NSString *request = [NSString stringWithFormat:@"com.gainey.fuckios.%@.daemonProbeRequest", identifier];
+    NSNumber *cached = self.requestTokens[identifier];
+    int token = cached ? cached.intValue : NOTIFY_TOKEN_INVALID;
+    if (token == NOTIFY_TOKEN_INVALID) {
+        if (notify_register_check(request.UTF8String, &token) != NOTIFY_STATUS_OK) return;
+        self.requestTokens[identifier] = @(token);
+    }
+    if (notify_set_state(token, sequence) == NOTIFY_STATUS_OK) {
+        notify_post(request.UTF8String);
+    }
+}
+
+/** 发送一次探测，并在服务刚启动漏收时进行一次有界重试。 */
+- (void)dispatchProbeForIdentifier:(NSString *)identifier sequence:(uint64_t)sequence {
+    if (self.probeSequences[identifier].unsignedLongLongValue != sequence) return;
+    [self postProbeRequestForIdentifier:identifier sequence:sequence];
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(400 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+        typeof(self) retrySelf = weakSelf;
+        if (!retrySelf || retrySelf.probeSequences[identifier].unsignedLongLongValue != sequence
+            || [retrySelf.probeAnswered containsObject:identifier]) return;
+        [retrySelf postProbeRequestForIdentifier:identifier sequence:sequence];
+    });
+}
+
+/** 按当前探测序号与功能声明掩码更新模块能力；仅在宿主进程明确回应且状态变化时刷新开关。 */
+- (void)handleProbeState:(uint64_t)state forFeature:(NSDictionary *)feature {
+    NSString *identifier = feature[@"identifier"];
+    if (!identifier.length) return;
+    uint64_t expectedSequence = self.probeSequences[identifier].unsignedLongLongValue;
+    if (expectedSequence == 0 || (state >> 8) != expectedSequence) return;
+    if ((state & (1ULL << 0)) == 0) return;
+    [self.probeAnswered addObject:identifier];
+    uint64_t requiredMask = [feature[@"probeRequiredMask"] unsignedLongLongValue];
+    if (requiredMask == 0) requiredMask = (1ULL << 3) | (1ULL << 4);
+    BOOL supported = (state & requiredMask) == requiredMask;
+    NSNumber *previous = self.capabilities[identifier];
+    self.capabilities[identifier] = @(supported);
+    if (!previous || previous.boolValue != supported) {
+        [self reloadSpecifiers];
+    }
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    NSInteger major = [self operatingSystemMajorVersion];
     for (NSDictionary *feature in FIBuiltFeatures()) {
-        if (!FIFeatureSupportsMajorVersion(feature, NSProcessInfo.processInfo.operatingSystemVersion.majorVersion)) continue;
-        // 只查元数据以唤起系统服务，不在设置首页提取剪贴板文本。
-        (void)UIPasteboard.generalPasteboard.changeCount;
+        if (!FIFeatureSupportsMajorVersion(feature, major)) continue;
         NSString *identifier = feature[@"identifier"];
         uint64_t sequence = 0;
         arc4random_buf(&sequence, sizeof(sequence));
         sequence = (sequence & 0x00FFFFFFFFFFFFFFULL) | 1;
         self.probeSequences[identifier] = @(sequence);
-        self.capabilities[identifier] = @NO;
-        NSString *request = [NSString stringWithFormat:@"com.gainey.fuckios.%@.daemonProbeRequest", identifier];
-        int token = NOTIFY_TOKEN_INVALID;
-        if (notify_register_check(request.UTF8String, &token) == NOTIFY_STATUS_OK) {
-            if (notify_set_state(token, sequence) == NOTIFY_STATUS_OK) notify_post(request.UTF8String);
-            notify_cancel(token);
+        [self.probeAnswered removeObject:identifier];
+        BOOL shouldWakePasteboard = feature[@"wakePasteboard"]
+            ? [feature[@"wakePasteboard"] boolValue]
+            : [identifier isEqualToString:@"clipboard"];
+        if (shouldWakePasteboard) {
+            __weak typeof(self) weakSelf = self;
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                // 通过公开元数据查询建立 XPC 连接以唤起 pasted，不在设置首页提取剪贴板文本。
+                (void)UIPasteboard.generalPasteboard.hasStrings;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [weakSelf dispatchProbeForIdentifier:identifier sequence:sequence];
+                });
+            });
+        } else {
+            [self dispatchProbeForIdentifier:identifier sequence:sequence];
         }
     }
-    _specifiers = nil;
     [self reloadSpecifiers];
 }
 
-/** 根据系统范围与本次 daemon 探测结果决定是否允许开启。 */
+/** 根据系统范围与探测结论决定是否允许开启；未收到否定响应时不锁死受支持系统的开关。 */
 - (BOOL)isAvailable:(NSDictionary *)feature {
-    return FIFeatureSupportsMajorVersion(feature, NSProcessInfo.processInfo.operatingSystemVersion.majorVersion)
-        && [self.capabilities[feature[@"identifier"]] boolValue];
+    if (!feature || !FIFeatureSupportsMajorVersion(feature, [self operatingSystemMajorVersion])) return NO;
+    NSNumber *capability = self.capabilities[feature[@"identifier"]];
+    return capability ? capability.boolValue : YES;
 }
 - (NSArray *)specifiers {
     if (!_specifiers) {
         NSMutableArray *items = [NSMutableArray array];
         for (NSDictionary *feature in FIBuiltFeatures()) {
+            NSString *identifier = feature[@"identifier"];
             PSSpecifier *group = [PSSpecifier groupSpecifierWithName:feature[@"name"]];
+            group.identifier = [NSString stringWithFormat:@"%@_group", identifier];
             [group setProperty:@"修改开关后注销生效" forKey:@"footerText"];
             [items addObject:group];
             PSSpecifier *toggle = [PSSpecifier preferenceSpecifierNamed:feature[@"name"] target:self
                 set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:)
                 detail:Nil cell:PSSwitchCell edit:Nil];
+            toggle.identifier = identifier;
+            [toggle setProperty:identifier forKey:@"key"];
             [toggle setProperty:feature forKey:@"feature"];
             [toggle setProperty:@([self isAvailable:feature]) forKey:@"enabled"];
             [items addObject:toggle];
@@ -86,6 +147,7 @@
             if (controller) {
                 PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:@"规则与记录" target:self set:NULL get:NULL
                     detail:controller cell:PSLinkCell edit:Nil];
+                link.identifier = [NSString stringWithFormat:@"%@_settings", identifier];
                 [link setProperty:@YES forKey:@"enabled"];
                 [items addObject:link];
             }

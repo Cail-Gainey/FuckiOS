@@ -45,11 +45,13 @@
 @end
 @interface FITestMethodShapes : NSObject
 - (void)safe:(id)object count:(NSUInteger)count;
+- (oneway void)onewaySafe:(id)object;
 - (void)unsafe:(double)value;
 - (id)wrongReturn:(id)object;
 @end
 @implementation FITestMethodShapes
 - (void)safe:(id)object count:(NSUInteger)count {}
+- (oneway void)onewaySafe:(id)object {}
 - (void)unsafe:(double)value {}
 - (id)wrongReturn:(id)object { return object; }
 @end
@@ -66,6 +68,7 @@ int main(void) {
             && FIFeatureSupportsMajorVersion(feature, 16) && !FIFeatureSupportsMajorVersion(feature, 17), @"System boundaries");
         FICheck(FIBuiltFeatures().count == FI_HAS_CLIPBOARD, @"Excluded modules disappear from feature catalog");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(safe:count:)), 9), @"Safe hook shape");
+        FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(onewaySafe:)), 9), @"Oneway void hook shape");
         FICheck(!FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(unsafe:)), 9)
             && !FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(wrongReturn:)), 9)
             && !FIMethodHasWordArguments(NULL, 9), @"Unknown and incompatible hook shapes rejected");

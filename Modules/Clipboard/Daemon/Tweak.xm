@@ -833,7 +833,7 @@ static BOOL FCClassImplementsPasteboardServer(Class cls) {
     return matched;
 }
 
-/** 纯扫描实际加载的服务类与安全方法，关闭功能时不安装 Hook。 */
+/** 纯扫描实际加载的服务类及其父类链上的安全方法，关闭功能时不安装 Hook。 */
 static FCDaemonProbeStatus FCScanPasteboardCapabilities(void) {
     unsigned int count = 0;
     Class *classes = objc_copyClassList(&count);
@@ -843,17 +843,19 @@ static FCDaemonProbeStatus FCScanPasteboardCapabilities(void) {
         const char *name = class_getName(cls);
         if (!name || strncmp(name, "PB", 2) || strcmp(name, "PBServerConnection") == 0
             || !FCClassImplementsPasteboardServer(cls)) continue;
-        unsigned int methodCount = 0;
-        Method *methods = class_copyMethodList(cls, &methodCount);
-        for (unsigned int methodIndex = 0; methodIndex < methodCount; methodIndex++) {
-            Method method = methods[methodIndex];
-            FCHookKind kind;
-            if (!FCMatchPasteboardSelector(NSStringFromSelector(method_getName(method)), &kind)
-                || !FIMethodHasWordArguments(method, FCMaxHookArgs)) continue;
-            read |= kind == FCHookKindReadItem;
-            write |= kind == FCHookKindSavePasteboard;
+        for (Class scanCls = cls; scanCls && scanCls != [NSObject class]; scanCls = class_getSuperclass(scanCls)) {
+            unsigned int methodCount = 0;
+            Method *methods = class_copyMethodList(scanCls, &methodCount);
+            for (unsigned int methodIndex = 0; methodIndex < methodCount; methodIndex++) {
+                Method method = methods[methodIndex];
+                FCHookKind kind;
+                if (!FCMatchPasteboardSelector(NSStringFromSelector(method_getName(method)), &kind)
+                    || !FIMethodHasWordArguments(method, FCMaxHookArgs)) continue;
+                read |= kind == FCHookKindReadItem;
+                write |= kind == FCHookKindSavePasteboard;
+            }
+            free(methods);
         }
-        free(methods);
     }
     free(classes);
     return (read ? FCDaemonProbeReadsSupported : 0) | (write ? FCDaemonProbeWritesSupported : 0);

@@ -10,7 +10,9 @@ NS_ASSUME_NONNULL_BEGIN
 static inline BOOL FIMethodHasWordArguments(Method _Nullable method, NSUInteger maximumArguments) {
     if (!method) return NO;
     char *returnType = method_copyReturnType(method);
-    BOOL valid = returnType && returnType[0] == 'v';
+    const char *returnCursor = returnType;
+    while (returnCursor && *returnCursor && strchr("rnNoORV", *returnCursor)) returnCursor++;
+    BOOL valid = returnCursor && returnCursor[0] == 'v';
     free(returnType);
     unsigned int count = method_getNumberOfArguments(method);
     if (!valid || count < 3 || count - 2 > maximumArguments) return NO;
