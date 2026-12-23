@@ -8,17 +8,20 @@ if [[ -f "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh" ]]; then
     bash "$FI_TEST_ROOT/Modules/AppJump/Tests/run.sh"
 fi
 bash "$FI_TEST_ROOT/Modules/NotiFilter/Tests/run.sh"
+bash "$FI_TEST_ROOT/Modules/AdFilter/Tests/run.sh"
 FI_TEST_OUTPUT="$(mktemp -d "${TMPDIR:-/tmp}/fuckios-tests.XXXXXX")"
 trap 'rm -rf "$FI_TEST_OUTPUT"' EXIT
 for clip_enabled in 0 1; do
     for jump_enabled in 0 1; do
         for noti_enabled in 0 1; do
-            clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
-                -DFI_HAS_CLIPBOARD="$clip_enabled" -DFI_HAS_APPJUMP="$jump_enabled" \
-                -DFI_HAS_NOTIFILTER="$noti_enabled" \
-                "$FI_TEST_ROOT/Tests/FeatureAndPreviewTests.m" \
-                -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled"
-            "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled"
+            for ad_enabled in 0 1; do
+                clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+                    -DFI_HAS_CLIPBOARD="$clip_enabled" -DFI_HAS_APPJUMP="$jump_enabled" \
+                    -DFI_HAS_NOTIFILTER="$noti_enabled" -DFI_HAS_ADFILTER="$ad_enabled" \
+                    "$FI_TEST_ROOT/Tests/FeatureAndPreviewTests.m" \
+                    -framework Foundation -framework CoreFoundation -o "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled-$noti_enabled-$ad_enabled"
+                "$FI_TEST_OUTPUT/features-$clip_enabled-$jump_enabled-$noti_enabled-$ad_enabled"
+            done
         done
     done
 done

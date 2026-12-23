@@ -1,0 +1,31 @@
+{
+  "snapshotDate": "2026-12-23",
+  "sources": [
+    {
+      "name": "AdAway",
+      "url": "https://raw.githubusercontent.com/AdAway/adaway.github.io/40757f166b5d1534e67400b5b93f5c822ae84319/hosts.txt",
+      "revision": "40757f166b5d1534e67400b5b93f5c822ae84319",
+      "license": "CC-BY-3.0",
+      "sha256": "ab12df220d2c20e659b66e65f8a015cb4c6eafa863d7312c605d7efefbe93d55",
+      "domainCount": 6538
+    },
+    {
+      "name": "AdGuard Mobile",
+      "url": "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/df7bbe8cfc39947f3121d5b0b06bb58d3fa73dcf/MobileFilter/sections/adservers.txt",
+      "revision": "df7bbe8cfc39947f3121d5b0b06bb58d3fa73dcf",
+      "license": "GPL-3.0",
+      "sha256": "35cf1bc201fe842ca11caf0fc72a545f2dc9dc96df36e703bdcdd345bc0299b0",
+      "domainCount": 891
+    },
+    {
+      "name": "anti-AD",
+      "url": "https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/568fffbc73977d66a78767d534364bc83240f569/anti-ad-domains.txt",
+      "revision": "568fffbc73977d66a78767d534364bc83240f569",
+      "license": "MIT",
+      "sha256": "d3dc2ca2fca571736a18db13be0928633bee7ad026228c4b59f2bd8c47222221",
+      "domainCount": 112191
+    }
+  ],
+  "domainCount": 117998,
+  "sha256": "461ec0641e3ae00e4c2df9a1467af445288f8b79d864e1fd002206be033b2a0d"
+}

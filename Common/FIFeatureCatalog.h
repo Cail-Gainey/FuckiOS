@@ -24,6 +24,10 @@ static inline NSDictionary *FINotiFilterFeature(void) {
              @"requiresCapabilityProbe": @YES};
 }
 
+#ifndef FI_HAS_ADFILTER
+#define FI_HAS_ADFILTER 1
+#endif
+
 /** 返回剪贴板功能描述，运行时与设置使用同一份元数据。 */
 static inline NSDictionary *FIClipboardFeature(void) {
     return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
@@ -42,6 +46,24 @@ static inline NSDictionary *FIAppJumpFeature(void) {
              @"probeRequiredMask": @((1ULL << 0) | (1ULL << 2)), @"wakePasteboard": @NO};
 }
 
+/** 返回广告功能描述；公开能力在设置进程校验，无需探测其他应用。 */
+static inline NSDictionary *FIAdFilterFeature(void) {
+    return @{@"identifier": @"adfilter", @"name": @"广告拦截", @"minimumMajor": @15,
+             @"maximumMajorExclusive": @17, @"domain": @"com.gainey.fuckios.adfilter", @"user": @"mobile",
+             @"configKey": @"FuckiOS.AdFilter.Config.v1", @"defaultEnabled": @YES,
+             @"controller": @"AFRootListController", @"notification": @"com.gainey.fuckios.adfilter.configChanged",
+             @"localCapabilities": @YES, @"restartHint": @"修改后重启目标 App 生效", @"wakePasteboard": @NO};
+}
+
+/** 核对广告模块所需公开 Foundation 能力，供设置和运行时共用。 */
+static inline BOOL FIAdFilterAPIsAvailable(void) {
+    Class protocol = NSClassFromString(@"NSURLProtocol");
+    Class configuration = NSClassFromString(@"NSURLSessionConfiguration");
+    return protocol && configuration && [protocol respondsToSelector:@selector(registerClass:)]
+        && [protocol instancesRespondToSelector:@selector(startLoading)]
+        && [configuration instancesRespondToSelector:@selector(protocolClasses)];
+}
+
 /** 只返回参与本次构建的功能，移除模块后不保留设置入口。 */
 static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
     NSMutableArray<NSDictionary *> *features = [NSMutableArray array];
@@ -53,6 +75,9 @@ static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
 #endif
 #if FI_HAS_NOTIFILTER
     [features addObject:FINotiFilterFeature()];
+#endif
+#if FI_HAS_ADFILTER
+    [features addObject:FIAdFilterFeature()];
 #endif
     return [features copy];
 }

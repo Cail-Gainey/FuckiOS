@@ -34,6 +34,7 @@
     self.title = @"FuckiOS";
     __weak typeof(self) weakSelf = self;
     for (NSDictionary *feature in FIBuiltFeatures()) {
+        if ([feature[@"localCapabilities"] boolValue]) continue;
         NSString *identifier = feature[@"identifier"];
         int token = NOTIFY_TOKEN_INVALID;
         NSString *response = [NSString stringWithFormat:@"com.gainey.fuckios.%@.daemonProbeResponse", identifier];
@@ -95,6 +96,7 @@
     NSInteger major = [self operatingSystemMajorVersion];
     for (NSDictionary *feature in FIBuiltFeatures()) {
         if (!FIFeatureSupportsMajorVersion(feature, major)) continue;
+        if ([feature[@"localCapabilities"] boolValue]) continue;
         NSString *identifier = feature[@"identifier"];
         uint64_t sequence = 0;
         arc4random_buf(&sequence, sizeof(sequence));
@@ -123,6 +125,9 @@
 /** 根据系统范围和模块声明决定探测策略；需要明确能力响应的模块在确认前保持置灰。 */
 - (BOOL)isAvailable:(NSDictionary *)feature {
     if (!feature || !FIFeatureSupportsMajorVersion(feature, [self operatingSystemMajorVersion])) return NO;
+    if ([feature[@"localCapabilities"] boolValue]) {
+        return FIAdFilterAPIsAvailable();
+    }
     NSNumber *capability = self.capabilities[feature[@"identifier"]];
     return capability ? capability.boolValue : ![feature[@"requiresCapabilityProbe"] boolValue];
 }
@@ -133,7 +138,7 @@
             NSString *identifier = feature[@"identifier"];
             PSSpecifier *group = [PSSpecifier groupSpecifierWithName:feature[@"name"]];
             group.identifier = [NSString stringWithFormat:@"%@_group", identifier];
-            [group setProperty:@"修改开关后注销生效" forKey:@"footerText"];
+            [group setProperty:feature[@"restartHint"] ?: @"修改开关后注销生效" forKey:@"footerText"];
             [items addObject:group];
             PSSpecifier *toggle = [PSSpecifier preferenceSpecifierNamed:feature[@"name"] target:self
                 set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:)

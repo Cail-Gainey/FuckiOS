@@ -9,7 +9,9 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument("scheme", choices=["rootless", "roothide"])
 parser.add_argument("--empty", action="store_true")
+parser.add_argument("--modules", nargs="*", choices=["Clipboard", "AppJump", "NotiFilter", "AdFilter"], default=["Clipboard", "AppJump", "NotiFilter", "AdFilter"])
 args = parser.parse_args()
+modules = [] if args.empty else args.modules
 expected_arch = "iphoneos-arm64" if args.scheme == "rootless" else "iphoneos-arm64e"
 packages = list(Path("packages").glob(f"*_{expected_arch}.deb"))
 assert len(packages) == 1, f"Expected exactly one {expected_arch} package: {packages}"
@@ -31,12 +33,9 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
     assert [p.name for p in entries] == ["FuckiOSPrefs.plist"]
     binaries = [bundles[0] / "FuckiOSPrefs"]
     tweaks = list(library.glob("MobileSubstrate/DynamicLibraries/*.dylib"))
-    expected = set() if args.empty else {
-        "FuckiOSClipboardDaemon.dylib",
-        "FuckiOSClipboardUI.dylib",
-        "FuckiOSAppJump.dylib",
-        "FuckiOSNotiFilter.dylib",
-    }
+    module_binaries = {"Clipboard": ["FuckiOSClipboardDaemon.dylib", "FuckiOSClipboardUI.dylib"],
+                       "AppJump": ["FuckiOSAppJump.dylib"], "NotiFilter": ["FuckiOSNotiFilter.dylib"], "AdFilter": ["FuckiOSAdFilter.dylib"]}
+    expected = {name for module in modules for name in module_binaries[module]}
     assert {p.name for p in tweaks} == expected, f"Unexpected tweaks: {[p.name for p in tweaks]}"
     for binary in tweaks:
         filtering = plistlib.loads(binary.with_suffix(".plist").read_bytes())["Filter"]
@@ -44,8 +43,19 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
             assert filtering == {"Executables": ["pasted"]}
             linkage = subprocess.check_output(["otool", "-L", str(binary)], text=True)
             assert "UIKit.framework" not in linkage
+        elif "AdFilter" in binary.name:
+            assert filtering == {"Bundles": ["com.apple.UIKit"]}
         else:
             assert filtering == {"Bundles": ["com.apple.springboard"]}
+    resources = library / "Application Support/FuckiOS/AdFilter"
+    if "AdFilter" in modules:
+        source_root = Path(__file__).resolve().parents[1] / "Modules/AdFilter/Resources"
+        for original in source_root.rglob("*"):
+            if original.is_file():
+                assert (resources / original.relative_to(source_root)).read_bytes() == original.read_bytes(), f"Incorrect AdFilter resource: {original.name}"
+        assert (resources / "update_adfilter_rules.py").is_file(), "Missing rule source rebuild script"
+    else:
+        assert not resources.exists(), "Excluded AdFilter leaves resources behind"
     binaries += tweaks
     for binary in binaries:
         raw = binary.read_bytes()
