@@ -22,6 +22,13 @@ typedef NS_ENUM(NSInteger, AJDecisionResult) {
 + (BOOL)isSystemEntrySourceBundleID:(nullable NSString *)sourceBundleID
                        launchOrigin:(nullable NSString *)launchOrigin;
 
+/** 按过滤开关统一判定 Apple 系统来源与目标，供权限判定和跳转日志共用。
+ * @param request 本次跳转请求。
+ * @param config 当前模块配置。
+ * @returns 是否直接放行且省略日志。
+ */
++ (BOOL)shouldFilterSystemProcessForRequest:(AJJumpRequest *)request config:(AJConfigStore *)config;
+
 /** 判断当前配置是否开启了对该跳转类型的拦截（用于决定是否记日志与进入判定）。 */
 + (BOOL)shouldInterceptJumpKind:(AJJumpKind)kind config:(AJConfigStore *)config;
 

@@ -29,6 +29,7 @@ int main(void) {
 
         // 1. 默认配置与配对键编解码
         AJCheck(store.enabled && store.defaultPolicy == AJPolicyAsk, @"Defaults enabled and ask");
+        AJCheck(store.filterSystemProcesses, @"Missing legacy filter setting defaults to enabled");
         NSString *pairKey = AJPairRuleKey(@"com.xingin.discover", @"com.taobao.taobao4iphone");
         AJCheck([pairKey isEqualToString:@"com.xingin.discover->com.taobao.taobao4iphone"], @"Pair key format");
         NSString *src = nil, *dst = nil;
@@ -37,7 +38,7 @@ int main(void) {
                 && [dst isEqualToString:@"com.taobao.taobao4iphone"], @"Pair key roundtrip");
         AJCheck(!AJSplitPairRuleKey(@"invalid", NULL, NULL) && !AJSplitPairRuleKey(@"->dst", NULL, NULL), @"Invalid pair keys rejected");
 
-        // 2. 系统入口放行 vs Safari / 信息 / 第三方 App 拦截
+        // 2. 开启系统过滤后放行系统入口、Apple 应用与服务，第三方跳转继续拦截。
         AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.springboard", @"com.taobao.taobao4iphone", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAllow,
                 @"SpringBoard launcher bypassed");
         AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.Spotlight", @"com.taobao.taobao4iphone", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAllow,
@@ -48,12 +49,56 @@ int main(void) {
                 @"HomeScreen LaunchOrigin bypassed");
         AJCheck([engine evaluateRequest:AJMakeRequest(@"com.third.app", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, @"com.third.widget.ad") config:store now:100] == AJDecisionAsk,
                 @"Third-party LaunchOrigin containing widget is NOT falsely bypassed");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.mobilesafari", @"com.taobao.taobao4iphone", AJJumpKindUniversalLink, nil) config:store now:100] == AJDecisionAllow,
+                @"Safari source follows enabled system filtering");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.SafariViewService", @"com.apple.AppStore", AJJumpKindAppStore, nil) config:store now:100] == AJDecisionAllow,
+                @"SafariViewService and App Store follow enabled system filtering");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.MobileSMS", @"com.taobao.taobao4iphone", AJJumpKindUniversalLink, nil) config:store now:100] == AJDecisionAllow,
+                @"Messages source follows enabled system filtering");
+
+        // 系统进程作为来源或目标均放行，不局限于信息扩展服务。
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.MobileSMS", @"com.apple.iMessageAppsViewService", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAllow,
+                @"Messages system view service target bypassed");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.iMessageAppViewService", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAllow,
+                @"Messages system view service source bypassed");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.imessageappsviewservice", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAllow,
+                @"Messages system service matching tolerates identifier case");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.third.imessageappsviewservice", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAsk,
+                @"Third-party service lookalike is not filtered");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.new-system-service", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAllow,
+                @"Other Apple system sources do not require a whitelist entry");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.third.app", @"com.apple.new-system-service", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAllow,
+                @"Other Apple system targets do not require a whitelist entry");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.applelike.app", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAsk,
+                @"Similar third-party namespace does not match Apple prefix");
+        AJJumpRequest *serviceJump = AJMakeRequest(@"com.apple.MobileSMS", @"com.apple.iMessageAppsViewService", AJJumpKindDirectLaunch, nil);
+        AJCheck([AJRuleEngine shouldFilterSystemProcessForRequest:serviceJump config:store],
+                @"Permission and logging use the same system target filter");
+        [store setPairPolicy:AJPolicyAlwaysBlock forSource:serviceJump.sourceBundleID target:serviceJump.targetBundleID];
+        AJCheck([engine evaluateRequest:serviceJump config:store now:100] == AJDecisionAllow,
+                @"Enabled system filter takes priority over a block rule");
+        store.filterSystemProcesses = NO;
+        AJCheck([engine evaluateRequest:serviceJump config:store now:100] == AJDecisionBlock,
+                @"Disabling system filter restores explicit block rules");
+        AJCheck(![AJRuleEngine shouldFilterSystemProcessForRequest:serviceJump config:store],
+                @"Disabling system filter restores jump logging");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.iMessageAppViewService", @"com.taobao.taobao4iphone", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAsk,
+                @"Disabling system filter restores default ask for service sources");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.springboard", @"com.taobao.taobao4iphone", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAsk,
+                @"System entry filtering is controlled by the option");
         AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.mobilesafari", @"com.taobao.taobao4iphone", AJJumpKindUniversalLink, nil) config:store now:100] == AJDecisionAsk,
-                @"Safari cross-app jump asks by default");
-        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.SafariViewService", @"com.apple.AppStore", AJJumpKindAppStore, nil) config:store now:100] == AJDecisionAsk,
-                @"SafariViewService App Store jump asks by default");
-        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.apple.MobileSMS", @"com.taobao.taobao4iphone", AJJumpKindUniversalLink, nil) config:store now:100] == AJDecisionAsk,
-                @"Messages cross-app jump asks by default");
+                @"Disabling system filter restores interception for Safari");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"com.third.app", @"com.apple.AppStore", AJJumpKindAppStore, nil) config:store now:100] == AJDecisionAsk,
+                @"Disabling system filter restores interception for App Store targets");
+        AJCheck([engine evaluateRequest:AJMakeRequest(@"", @"com.taobao.taobao4iphone", AJJumpKindDirectLaunch, nil) config:store now:100] == AJDecisionAllow,
+                @"Unknown source remains safely allowed with filtering disabled");
+        AJCheck([store saveAndNotify], @"Disabled system filter saved");
+        AJConfigStore *filterReloaded = [[AJConfigStore alloc] init];
+        AJCheck(!filterReloaded.filterSystemProcesses, @"Disabled system filter persists across reload");
+        store.filterSystemProcesses = YES;
+        [store setPairPolicy:AJPolicyFollowDefault forSource:serviceJump.sourceBundleID target:serviceJump.targetBundleID];
+        [filterReloaded reload];
+        AJCheck(filterReloaded.filterSystemProcesses, @"Re-enabled system filter persists across reload");
 
         // 3. 同 App 自跳与开关关闭放行
         AJCheck([engine evaluateRequest:AJMakeRequest(@"com.tencent.xin", @"com.tencent.xin", AJJumpKindURLScheme, nil) config:store now:100] == AJDecisionAllow,

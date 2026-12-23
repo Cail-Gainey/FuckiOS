@@ -72,6 +72,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
     BOOL _interceptUniversalLink;
     BOOL _interceptAppStore;
     BOOL _interceptDirectLaunch;
+    BOOL _filterSystemProcesses;
     NSInteger _promptTimeoutSeconds;
     NSInteger _onceGraceWindowSeconds;
     BOOL _autoBlockWhenLocked;
@@ -104,6 +105,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
         _interceptUniversalLink = YES;
         _interceptAppStore      = YES;
         _interceptDirectLaunch  = YES;
+        _filterSystemProcesses  = YES;
         _promptTimeoutSeconds   = AJDefaultPromptTimeoutSeconds;
         _onceGraceWindowSeconds = AJDefaultOnceGraceWindowSeconds;
         _autoBlockWhenLocked    = YES;
@@ -135,6 +137,9 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
 
 - (BOOL)interceptDirectLaunch { @synchronized(self) { return _interceptDirectLaunch; } }
 - (void)setInterceptDirectLaunch:(BOOL)v { @synchronized(self) { _interceptDirectLaunch = v; } }
+
+- (BOOL)filterSystemProcesses { @synchronized(self) { return _filterSystemProcesses; } }
+- (void)setFilterSystemProcesses:(BOOL)v { @synchronized(self) { _filterSystemProcesses = v; } }
 
 - (NSInteger)promptTimeoutSeconds { @synchronized(self) { return _promptTimeoutSeconds; } }
 - (void)setPromptTimeoutSeconds:(NSInteger)v {
@@ -183,6 +188,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
     BOOL interceptUniversalLink = dict ? AJBoolValue(dict, @"interceptUniversalLink", YES) : YES;
     BOOL interceptAppStore      = dict ? AJBoolValue(dict, @"interceptAppStore", YES) : YES;
     BOOL interceptDirectLaunch  = dict ? AJBoolValue(dict, @"interceptDirectLaunch", YES) : YES;
+    BOOL filterSystemProcesses  = dict ? AJBoolValue(dict, @"filterSystemProcesses", YES) : YES;
     NSInteger timeout           = dict ? AJIntegerValue(dict, @"promptTimeoutSeconds", AJDefaultPromptTimeoutSeconds,
                                                         AJMinimumPromptTimeoutSeconds, AJMaximumPromptTimeoutSeconds)
                                        : AJDefaultPromptTimeoutSeconds;
@@ -202,6 +208,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
         _interceptUniversalLink = interceptUniversalLink;
         _interceptAppStore      = interceptAppStore;
         _interceptDirectLaunch  = interceptDirectLaunch;
+        _filterSystemProcesses  = filterSystemProcesses;
         _promptTimeoutSeconds   = timeout;
         _onceGraceWindowSeconds = grace;
         _autoBlockWhenLocked    = autoBlockWhenLocked;
@@ -222,6 +229,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *AJLoadPolicyDictionary(id ra
             @"interceptUniversalLink": @(_interceptUniversalLink),
             @"interceptAppStore":      @(_interceptAppStore),
             @"interceptDirectLaunch":  @(_interceptDirectLaunch),
+            @"filterSystemProcesses":  @(_filterSystemProcesses),
             @"promptTimeoutSeconds":   @(_promptTimeoutSeconds),
             @"onceGraceWindowSeconds": @(_onceGraceWindowSeconds),
             @"autoBlockWhenLocked":    @(_autoBlockWhenLocked),

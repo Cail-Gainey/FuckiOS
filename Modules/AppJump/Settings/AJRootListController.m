@@ -108,6 +108,7 @@
         [specs addObject:[self switchSpecifierWithName:@"拦截通用链接" key:@"interceptUniversalLink"]];
         [specs addObject:[self switchSpecifierWithName:@"拦截 App Store 跳转" key:@"interceptAppStore"]];
         [specs addObject:[self switchSpecifierWithName:@"拦截无链接应用拉起" key:@"interceptDirectLaunch"]];
+        [specs addObject:[self switchSpecifierWithName:@"过滤系统进程" key:@"filterSystemProcesses"]];
         [specs addObject:[self linkSpecifierWithName:@"配对规则（来源 → 目标）" controllerClass:AJRuleListController.class identifier:@"aj_open_pairs"]];
         [specs addObject:[self linkSpecifierWithName:@"应用默认规则" controllerClass:AJAppListController.class identifier:@"aj_open_apps"]];
 
@@ -139,6 +140,7 @@
     if ([key isEqualToString:@"interceptUniversalLink"]) return @(store.interceptUniversalLink);
     if ([key isEqualToString:@"interceptAppStore"])      return @(store.interceptAppStore);
     if ([key isEqualToString:@"interceptDirectLaunch"])  return @(store.interceptDirectLaunch);
+    if ([key isEqualToString:@"filterSystemProcesses"])  return @(store.filterSystemProcesses);
     if ([key isEqualToString:@"promptTimeoutSeconds"])   return @(store.promptTimeoutSeconds);
     if ([key isEqualToString:@"onceGraceWindowSeconds"]) return @(store.onceGraceWindowSeconds);
     if ([key isEqualToString:@"autoBlockWhenLocked"])    return @(store.autoBlockWhenLocked);
@@ -154,6 +156,7 @@
     else if ([key isEqualToString:@"interceptUniversalLink"]) store.interceptUniversalLink = [value boolValue];
     else if ([key isEqualToString:@"interceptAppStore"])      store.interceptAppStore = [value boolValue];
     else if ([key isEqualToString:@"interceptDirectLaunch"])  store.interceptDirectLaunch = [value boolValue];
+    else if ([key isEqualToString:@"filterSystemProcesses"])  store.filterSystemProcesses = [value boolValue];
     else if ([key isEqualToString:@"promptTimeoutSeconds"])   store.promptTimeoutSeconds = [value integerValue];
     else if ([key isEqualToString:@"onceGraceWindowSeconds"]) store.onceGraceWindowSeconds = [value integerValue];
     else if ([key isEqualToString:@"autoBlockWhenLocked"])    store.autoBlockWhenLocked = [value boolValue];

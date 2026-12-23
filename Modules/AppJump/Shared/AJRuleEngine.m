@@ -93,6 +93,14 @@
     return NO;
 }
 
++ (BOOL)shouldFilterSystemProcessForRequest:(AJJumpRequest *)request config:(AJConfigStore *)config {
+    if (!request || !config.filterSystemProcesses) return NO;
+    // 按 Apple 系统标识统一放行，不依赖某个服务名称或固定名单。
+    return [request.sourceBundleID.lowercaseString hasPrefix:@"com.apple."]
+        || [request.targetBundleID.lowercaseString hasPrefix:@"com.apple."]
+        || [self isSystemEntrySourceBundleID:request.sourceBundleID launchOrigin:request.launchOrigin];
+}
+
 - (AJPolicy)effectivePolicyForSource:(NSString *)sourceBundleID
                               target:(NSString *)targetBundleID
                               config:(AJConfigStore *)config {
@@ -129,7 +137,9 @@
         return AJDecisionAllow;
     }
 
-    if ([AJRuleEngine isSystemEntrySourceBundleID:request.sourceBundleID launchOrigin:request.launchOrigin]) {
+    // 无法确认来源时继续放行；已识别系统进程的过滤由独立开关控制。
+    if (request.sourceBundleID.length == 0 ||
+        [AJRuleEngine shouldFilterSystemProcessForRequest:request config:config]) {
         return AJDecisionAllow;
     }
 

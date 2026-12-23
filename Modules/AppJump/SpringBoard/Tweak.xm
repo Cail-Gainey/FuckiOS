@@ -108,7 +108,7 @@ static BOOL AJHasCoreHookCapabilities(void) {
 
     if (decision == AJDecisionAllow) {
         if ([AJRuleEngine shouldInterceptJumpKind:request.jumpKind config:config] &&
-            ![AJRuleEngine isSystemEntrySourceBundleID:request.sourceBundleID launchOrigin:request.launchOrigin] &&
+            ![AJRuleEngine shouldFilterSystemProcessForRequest:request config:config] &&
             request.sourceBundleID.length > 0 &&
             ![request.sourceBundleID isEqualToString:request.targetBundleID]) {
             [manager recordImmediateOutcome:AJLogOutcomeAllowed forRequest:request];
