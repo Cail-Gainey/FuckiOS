@@ -30,7 +30,7 @@ jobs:
         id: pages
       - name: Validate repository generator
         run: python3 Tests/RepositoryTests.py
-      - name: Rebuild both sources from published tags
+      - name: Rebuild unified source from published tags
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_REPOSITORY: ${{ github.repository }}

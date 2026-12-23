@@ -1,13 +1,15 @@
 # GitHub 越狱源
 
-主页：https://cail-gainey.github.io/FuckiOS/
+唯一源地址：https://cail-gainey.github.io/FuckiOS/
 
-| 环境 | 添加到 Sileo / Zebra 的源地址 | deb 架构 |
+| 环境 | 源中包名 | deb 架构 |
 | --- | --- | --- |
-| Dopamine RootHide | https://cail-gainey.github.io/FuckiOS/roothide/ | iphoneos-arm64e |
-| 标准 rootless | https://cail-gainey.github.io/FuckiOS/rootless/ | iphoneos-arm64 |
+| Dopamine RootHide | FuckiOS-RootHide | iphoneos-arm64e |
+| 标准 rootless | FuckiOS-Rootless | iphoneos-arm64 |
 
-两个地址都是平面 APT 源（`deb <URL> ./`），提供 `Release`、`Packages`、`Packages.gz`、`Packages.bz2` 与相对 `pool/` 下载路径。每个包附长度、MD5、SHA-256、SHA-512；Release 校验索引。当前源通过 HTTPS 提供，不配置 GPG 签名密钥；包管理器需要允许未签名的越狱源。iOS 包管理器添加与安装仍需实机验证。
+一个平面 APT 源（`deb https://cail-gainey.github.io/FuckiOS/ ./`）同时提供两种架构，根目录包含 `Release`、`Packages`、`Packages.gz`、`Packages.bz2` 和 `pool/`。显示名称与下载路径用后缀区分；包管理器仍按实际 Architecture 判断兼容性。历史 Release 的原始 deb 保持原样，统一索引补充显示后缀，不改变包标识、版本或校验和。之前添加 `/rootless/` 或 `/roothide/` 的用户应移除旧地址，改为唯一源地址。
+
+每个包附长度、MD5、SHA-256、SHA-512；Release 校验索引。当前源通过 HTTPS 提供，不配置 GPG 签名密钥；包管理器需要允许未签名的越狱源。iOS 包管理器添加与安装仍需实机验证。
 
 ## tag 自动发布
 
@@ -26,7 +28,7 @@ git tag v0.1.1
 git push origin v0.1.1
 ```
 
-手动从 GitHub 发布、编辑或删除 Release 也会重建源。需要重新部署时可运行 Actions → Publish jailbreak source → Run workflow。没有已发布 tag 时，工作流生成两个有效的空源；不会冒充发布未打 tag 的 CI 包。
+手动从 GitHub 发布、编辑或删除 Release 也会重建源。需要重新部署时可运行 Actions → Publish jailbreak source → Run workflow。没有已发布 tag 时，工作流生成一个有效的空源；不会冒充发布未打 tag 的 CI 包。
 
 ## GitHub 设置与权限
 
@@ -42,7 +44,7 @@ bash Tests/run.sh
 python3 scripts/check_project.py
 ```
 
-单元测试验证 Debian 排序、预发布升级、任意 tag 映射、多行控制字段、两种环境隔离、历史版本、包与 Release 校验和、重复版本冲突、缺少架构和下载校验失败；不构建或安装插件。实机添加源后，应只看到对应架构，刷新后能升级到更高数字 tag 版本。
+单元测试验证 Debian 排序、预发布升级、任意 tag 映射、多行控制字段、统一源的两种后缀和实际架构、历史版本、包与 Release 校验和、重复版本冲突、缺少架构和下载校验失败；不构建或安装插件。实机添加源后，应能按包名后缀确认环境，包管理器按对应架构处理安装，刷新后能升级到更高数字 tag 版本。
 
 官方依据：
 

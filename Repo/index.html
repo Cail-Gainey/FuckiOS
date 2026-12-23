@@ -18,19 +18,13 @@
 </head>
 <body>
   <h1>FuckiOS 越狱源</h1>
-  <p>iOS 15–16 插件合集。请选择与你的越狱环境对应的源。</p>
+  <p>iOS 15–16 插件合集，Rootless 与 RootHide 共用一个源。</p>
   <section>
-    <h2>RootHide</h2>
-    <p>Dopamine RootHide · iphoneos-arm64e</p>
-    <code>{{ROOTHIDE_URL}}</code>
-    <a class="add" href="sileo://source/{{ROOTHIDE_URL}}">添加到 Sileo</a>
+    <h2>添加源</h2>
+    <code>{{SOURCE_URL}}</code>
+    <a class="add" href="sileo://source/{{SOURCE_URL}}">添加到 Sileo</a>
   </section>
-  <section>
-    <h2>Rootless</h2>
-    <p>标准 rootless · iphoneos-arm64</p>
-    <code>{{ROOTLESS_URL}}</code>
-    <a class="add" href="sileo://source/{{ROOTLESS_URL}}">添加到 Sileo</a>
-  </section>
+  <p>包名后缀区分环境：<strong>FuckiOS-Rootless</strong> 用于标准 rootless，<strong>FuckiOS-RootHide</strong> 用于 Dopamine RootHide。</p>
   <p>也可在包管理器中手动添加上面的地址。安装后注销；模块实机兼容性以项目验证记录为准。</p>
   <footer><a href="https://github.com/Cail-Gainey/FuckiOS/releases">Tag 发布记录</a> · <a href="repository.json">源内版本清单</a></footer>
 </body>

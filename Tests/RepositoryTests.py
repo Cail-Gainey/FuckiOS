@@ -61,39 +61,49 @@ class RepositoryTests(unittest.TestCase):
         packages = [self.package("1.0.0", content=b"old"), self.package("1.1.0", content=b"new"),
                     self.package("1.1.0", "iphoneos-arm64", b"rootless")]
         manifest = repo.write_repository(packages, output, "https://example.test/FuckiOS", datetime(2026, 12, 23, tzinfo=timezone.utc))
-        self.assertEqual(manifest["schemes"]["roothide"]["versions"], ["1.1.0", "1.0.0"])
-        self.assertEqual(manifest["schemes"]["rootless"]["versions"], ["1.1.0"])
+        self.assertEqual(manifest["packageCount"], 3)
+        self.assertEqual(manifest["architectures"], list(repo.ARCHITECTURES.values()))
+        self.assertEqual([entry["version"] for entry in manifest["packages"]], ["1.1.0", "1.1.0", "1.0.0"])
         self.assertTrue((output / ".nojekyll").exists())
-        self.assertIn("https://example.test/FuckiOS/roothide/", (output / "index.html").read_text())
-        for scheme, architecture in repo.ARCHITECTURES.items():
-            directory = output / scheme
-            index = (directory / "Packages").read_bytes()
-            self.assertEqual(gzip.decompress((directory / "Packages.gz").read_bytes()), index)
-            self.assertEqual(bz2.decompress((directory / "Packages.bz2").read_bytes()), index)
-            for stanza in index.decode().strip().split("\n\n"):
-                fields = repo.parse_control(stanza)
-                self.assertEqual(fields["Architecture"], architecture)
-                data = (directory / fields["Filename"]).read_bytes()
-                self.assertEqual(int(fields["Size"]), len(data))
-                self.assertEqual(fields["SHA256"], hashlib.sha256(data).hexdigest())
-                self.assertEqual(fields["MD5sum"], hashlib.md5(data).hexdigest())
-                self.assertEqual(fields["Description"], "First line\n Second line")
-            release = (directory / "Release").read_text()
-            self.assertIn("Architectures: " + architecture, release)
-            for filename in ("Packages", "Packages.gz", "Packages.bz2"):
-                data = (directory / filename).read_bytes()
-                self.assertIn(f" {hashlib.sha256(data).hexdigest()} {len(data)} {filename}\n", release)
+        page = (output / "index.html").read_text()
+        self.assertIn("https://example.test/FuckiOS/", page)
+        self.assertNotIn("/roothide/", page)
+        self.assertNotIn("/rootless/", page)
+        self.assertFalse((output / "roothide").exists())
+        self.assertFalse((output / "rootless").exists())
+        index = (output / "Packages").read_bytes()
+        self.assertEqual(gzip.decompress((output / "Packages.gz").read_bytes()), index)
+        self.assertEqual(bz2.decompress((output / "Packages.bz2").read_bytes()), index)
+        names = set()
+        for stanza in index.decode().strip().split("\n\n"):
+            fields = repo.parse_control(stanza)
+            scheme = next(key for key, arch in repo.ARCHITECTURES.items() if arch == fields["Architecture"])
+            self.assertEqual(fields["Name"], "FuckiOS-" + {"rootless": "Rootless", "roothide": "RootHide"}[scheme])
+            self.assertTrue(fields["Filename"].endswith("-" + scheme + ".deb"))
+            names.add(fields["Name"])
+            data = (output / fields["Filename"]).read_bytes()
+            self.assertEqual(int(fields["Size"]), len(data))
+            self.assertEqual(fields["SHA256"], hashlib.sha256(data).hexdigest())
+            self.assertEqual(fields["MD5sum"], hashlib.md5(data).hexdigest())
+            self.assertEqual(fields["Description"], "First line\n Second line")
+            self.assertEqual(fields["Package"], repo.PACKAGE_ID)
+        self.assertEqual(names, {"FuckiOS-Rootless", "FuckiOS-RootHide"})
+        release = (output / "Release").read_text()
+        self.assertIn("Architectures: " + " ".join(repo.ARCHITECTURES.values()), release)
+        for filename in ("Packages", "Packages.gz", "Packages.bz2"):
+            data = (output / filename).read_bytes()
+            self.assertIn(f" {hashlib.sha256(data).hexdigest()} {len(data)} {filename}\n", release)
 
     def test_empty_source_and_duplicate_integrity(self):
         """Returns: None: 无 tag 仍生成有效源，相同版本不同内容不能部署。"""
         output = self.directory / "empty"
         manifest = repo.write_repository([], output, "https://example.test/repo/")
         self.assertEqual(manifest["tags"], [])
-        self.assertEqual((output / "roothide/Packages").read_bytes(), b"")
-        self.assertEqual(gzip.decompress((output / "roothide/Packages.gz").read_bytes()), b"")
+        self.assertEqual((output / "Packages").read_bytes(), b"")
+        self.assertEqual(gzip.decompress((output / "Packages.gz").read_bytes()), b"")
         first = self.package(content=b"same")
         result = repo.write_repository([first, first], self.directory / "deduplicated", "https://example.test/repo")
-        self.assertEqual(result["schemes"]["roothide"]["packageCount"], 1)
+        self.assertEqual(result["packageCount"], 1)
         with self.assertRaises(ValueError):
             repo.write_repository([first, self.package(content=b"different")], self.directory / "invalid", "https://example.test/repo")
         self.assertFalse((self.directory / "invalid").exists())

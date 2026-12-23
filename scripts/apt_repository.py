@@ -1,4 +1,4 @@
-"""从已发布的 GitHub tag 资产生成 rootless / roothide 平面 APT 源。"""
+"""从已发布的 GitHub tag 资产生成一个平面 APT 源，使用包名后缀区分环境。"""
 import argparse
 import bz2
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHITECTURES = {"rootless": "iphoneos-arm64", "roothide": "iphoneos-arm64e"}
+NAME_SUFFIXES = {"rootless": "Rootless", "roothide": "RootHide"}
 PACKAGE_ID = "com.gainey.fuckios"
 
 
@@ -64,7 +65,7 @@ class Package:
 
     @property
     def scheme(self):
-        """Returns: str: 根据实际 Architecture 选择源目录。"""
+        """Returns: str: 根据实际 Architecture 判断包的越狱环境。"""
         return next(name for name, arch in ARCHITECTURES.items() if arch == self.control["Architecture"])
 
 
@@ -134,7 +135,7 @@ def write_repository(packages, output, base_url, now=None):
         raise ValueError("源地址必须是无查询参数的 HTTPS URL")
     if output.exists() and any(output.iterdir()):
         raise ValueError("输出目录必须为空，避免混入旧索引")
-    grouped = {scheme: [] for scheme in ARCHITECTURES}
+    selected = []
     seen = {}
     for package in packages:
         key = tuple(package.control[name] for name in ("Package", "Version", "Architecture"))
@@ -144,42 +145,40 @@ def write_repository(packages, output, base_url, now=None):
                 raise ValueError(f"相同包版本包含不同内容：{key}")
             continue
         seen[key] = digest
-        grouped[package.scheme].append((package, digest))
+        selected.append((package, digest))
     output.mkdir(parents=True, exist_ok=True)
     (output / ".nojekyll").touch()
-    manifest = {"url": base_url.rstrip("/") + "/", "tags": sorted({p.tag for p in packages}), "schemes": {}}
+    manifest = {"url": base_url.rstrip("/") + "/", "tags": sorted({p.tag for p in packages}),
+                "architectures": list(ARCHITECTURES.values()), "packageCount": len(selected), "packages": []}
     now = now or datetime.now(timezone.utc)
-    for scheme, arch in ARCHITECTURES.items():
-        directory = output / scheme
-        (directory / "pool").mkdir(parents=True)
-        entries, versions = [], []
-        for package, digest in sorted(grouped[scheme], key=cmp_to_key(lambda a, b: compare_packages(a[0], b[0]))):
-            data = package.path.read_bytes()
-            filename = f"pool/{digest}.deb"
-            shutil.copyfile(package.path, directory / filename)
-            fields = {key: value for key, value in package.control.items() if key not in ("Filename", "Size", "MD5sum", "SHA256", "SHA512")}
-            fields.update(Filename=filename, Size=str(len(data)), MD5sum=hashlib.md5(data).hexdigest(),
-                          SHA256=digest, SHA512=hashlib.sha512(data).hexdigest())
-            entries.append("\n".join(f"{key}: {value}" for key, value in fields.items()) + "\n\n")
-            versions.append(package.control["Version"])
-        index = "".join(entries).encode("utf-8")
-        (directory / "Packages").write_bytes(index)
-        (directory / "Packages.gz").write_bytes(gzip.compress(index, mtime=0))
-        (directory / "Packages.bz2").write_bytes(bz2.compress(index))
-        lines = ["Origin: FuckiOS", f"Label: FuckiOS {scheme}", "Suite: stable", f"Codename: fuckios-{scheme}",
-            "Version: 1", f"Architectures: {arch}", "Components: main", "Description: FuckiOS jailbreak tweaks",
-            "Date: " + format_datetime(now, usegmt=True), "Acquire-By-Hash: no"]
-        for field, algorithm in (("MD5Sum", hashlib.md5), ("SHA256", hashlib.sha256), ("SHA512", hashlib.sha512)):
-            lines.append(field + ":")
-            for name in ("Packages", "Packages.gz", "Packages.bz2"):
-                data = (directory / name).read_bytes()
-                lines.append(f" {algorithm(data).hexdigest()} {len(data)} {name}")
-        (directory / "Release").write_text("\n".join(lines) + "\n")
-        manifest["schemes"][scheme] = {"architecture": arch, "versions": versions, "packageCount": len(versions)}
+    (output / "pool").mkdir()
+    entries = []
+    for package, digest in sorted(selected, key=cmp_to_key(lambda a, b: compare_packages(a[0], b[0]))):
+        data = package.path.read_bytes()
+        filename = f"pool/{digest}-{package.scheme}.deb"
+        shutil.copyfile(package.path, output / filename)
+        fields = {key: value for key, value in package.control.items() if key not in ("Filename", "Size", "MD5sum", "SHA256", "SHA512")}
+        fields["Name"] = f"FuckiOS-{NAME_SUFFIXES[package.scheme]}"
+        fields.update(Filename=filename, Size=str(len(data)), MD5sum=hashlib.md5(data).hexdigest(),
+                      SHA256=digest, SHA512=hashlib.sha512(data).hexdigest())
+        entries.append("\n".join(f"{key}: {value}" for key, value in fields.items()) + "\n\n")
+        manifest["packages"].append({"name": fields["Name"], "architecture": fields["Architecture"],
+                                     "version": fields["Version"], "tag": package.tag})
+    index = "".join(entries).encode("utf-8")
+    (output / "Packages").write_bytes(index)
+    (output / "Packages.gz").write_bytes(gzip.compress(index, mtime=0))
+    (output / "Packages.bz2").write_bytes(bz2.compress(index))
+    lines = ["Origin: FuckiOS", "Label: FuckiOS", "Suite: stable", "Codename: fuckios", "Version: 1",
+        "Architectures: " + " ".join(ARCHITECTURES.values()), "Components: main", "Description: FuckiOS jailbreak tweaks",
+        "Date: " + format_datetime(now, usegmt=True), "Acquire-By-Hash: no"]
+    for field, algorithm in (("MD5Sum", hashlib.md5), ("SHA256", hashlib.sha256), ("SHA512", hashlib.sha512)):
+        lines.append(field + ":")
+        for name in ("Packages", "Packages.gz", "Packages.bz2"):
+            data = (output / name).read_bytes()
+            lines.append(f" {algorithm(data).hexdigest()} {len(data)} {name}")
+    (output / "Release").write_text("\n".join(lines) + "\n")
     page = (ROOT / "Repo/index.html").read_text()
-    for scheme in ARCHITECTURES:
-        source = base_url.rstrip("/") + f"/{scheme}/"
-        page = page.replace("{{" + scheme.upper() + "_URL}}", html.escape(source, quote=True))
+    page = page.replace("{{SOURCE_URL}}", html.escape(manifest["url"], quote=True))
     (output / "index.html").write_text(page)
     (output / "repository.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return manifest

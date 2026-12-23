@@ -10,7 +10,7 @@ iOS 15–16 越狱插件合集，支持 rootless 与 roothide。只在系统设�
 
 ## 安装与验证
 
-GitHub 越狱源：RootHide 使用 `https://cail-gainey.github.io/FuckiOS/roothide/`，rootless 使用 `https://cail-gainey.github.io/FuckiOS/rootless/`。每次 tag 构建及 Release 发布成功后自动更新；版本规则和手动重建见 [越狱源说明](docs/jailbreak-source.md)。
+GitHub 越狱源统一使用 `https://cail-gainey.github.io/FuckiOS/`，源中包名以 `-Rootless`、`-RootHide` 后缀区分环境。每次 tag 构建及 Release 发布成功后自动更新；版本规则和手动重建见 [越狱源说明](docs/jailbreak-source.md)。
 
 GitHub Actions 分别生成 rootless、roothide artifact；选择 artifact 顶层的完整插件 deb，`empty/` 中的包仅用于工程骨架验证。Dopamine RootHide 使用 `iphoneos-arm64e.deb`，rootless 使用 `iphoneos-arm64.deb`。
 
