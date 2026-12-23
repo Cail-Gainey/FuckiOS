@@ -22,11 +22,15 @@
             set:@selector(setPreferenceValue:specifier:) get:@selector(readPreferenceValue:) detail:Nil cell:PSSwitchCell edit:Nil];
         [toggle setProperty:@"logOnly" forKey:@"key"];
         [items addObject:toggle];
-        for (NSArray *link in @[@[@"apps", @"按应用配置"], @[@"allowWords", @"白名单关键词"],
-                                @[@"blockWords", @"营销关键词"], @[@"logs", @"命中记录"]]) {
+        // Preferences 需要实际目标控制器，只有点击路由仍会把 PSLinkCell 判为不可用。
+        for (NSArray *link in @[@[@"apps", @"按应用配置", NFAppListController.class],
+                                @[@"allowWords", @"白名单关键词", NFWordListController.class],
+                                @[@"blockWords", @"营销关键词", NFWordListController.class],
+                                @[@"logs", @"命中记录", NFLogListController.class]]) {
             PSSpecifier *specifier = [PSSpecifier preferenceSpecifierNamed:link[1] target:self set:NULL get:NULL
-                detail:Nil cell:PSLinkCell edit:Nil];
+                detail:link[2] cell:PSLinkCell edit:Nil];
             specifier.identifier = link[0];
+            [specifier setProperty:@YES forKey:@"enabled"];
             [items addObject:specifier];
         }
         _specifiers = items;
