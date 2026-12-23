@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -44,14 +44,14 @@ jobs:
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-macos15-intel-1d4b7190-sdk16.5-master146e41f-v1
+          key: theos-macos15-arm64-1d4b7190-sdk16.5-master146e41f-v1
       - name: Install fixed toolchain
         run: |
           brew install dpkg
-          gh release download v2.1.5-procursus8 --repo ProcursusTeam/ldid --pattern ldid_macosx_x86_64 --dir "$RUNNER_TEMP"
-          echo 'd15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6  '"$RUNNER_TEMP/ldid_macosx_x86_64" | shasum -a 256 -c -
-          chmod +x "$RUNNER_TEMP/ldid_macosx_x86_64"
-          sudo install -m 0755 "$RUNNER_TEMP/ldid_macosx_x86_64" /usr/local/bin/ldid
+          gh release download v2.1.5-procursus8 --repo ProcursusTeam/ldid --pattern ldid_macosx_arm64 --dir "$RUNNER_TEMP"
+          echo '99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df  '"$RUNNER_TEMP/ldid_macosx_arm64" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/ldid_macosx_arm64"
+          sudo install -m 0755 "$RUNNER_TEMP/ldid_macosx_arm64" /opt/homebrew/bin/ldid
           if [[ '${{ steps.cache.outputs.cache-hit }}' != 'true' ]]; then
             mkdir -p "$THEOS"
             git -C "$THEOS" init
@@ -70,7 +70,7 @@ jobs:
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-macos15-intel-1d4b7190-sdk16.5-master146e41f-v1
+          key: theos-macos15-arm64-1d4b7190-sdk16.5-master146e41f-v1
       - name: Validate source and behavior
         run: |
           python3 scripts/check_project.py
@@ -124,7 +124,7 @@ jobs:
   release:
     if: github.ref_type == 'tag'
     needs: build
-    runs-on: macos-15-intel
+    runs-on: macos-15
     permissions:
       contents: write
     steps:
