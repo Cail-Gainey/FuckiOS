@@ -72,7 +72,9 @@ int main(void) {
         NSDictionary *notiFilter = FINotiFilterFeature();
         FICheck(!FIFeatureSupportsMajorVersion(notiFilter, 14) && FIFeatureSupportsMajorVersion(notiFilter, 15)
             && FIFeatureSupportsMajorVersion(notiFilter, 16) && !FIFeatureSupportsMajorVersion(notiFilter, 17), @"NotiFilter system boundaries");
-        FICheck(FIBuiltFeatures().count == (NSUInteger)(FI_HAS_CLIPBOARD + FI_HAS_APPJUMP + FI_HAS_NOTIFILTER + FI_HAS_ADFILTER), @"Excluded modules disappear from feature catalog");
+        FICheck(FIBuiltFeatures().count == (NSUInteger)(FI_HAS_CLIPBOARD + FI_HAS_APPJUMP + FI_HAS_NOTIFILTER + FI_HAS_ADFILTER + FI_HAS_DYNAMIC), @"Excluded modules disappear from feature catalog");
+        FICheck(!FIFeatureSupportsMajorVersion(FIDynamicFeature(), 15) && FIFeatureSupportsMajorVersion(FIDynamicFeature(), 16)
+            && !FIFeatureSupportsMajorVersion(FIDynamicFeature(), 17), @"Dynamic Island declared system boundaries");
         FICheck(FIFeatureSupportsMajorVersion(FIAdFilterFeature(), 15) && FIFeatureSupportsMajorVersion(FIAdFilterFeature(), 16)
             && !FIFeatureSupportsMajorVersion(FIAdFilterFeature(), 17), @"AdFilter declared system boundaries");
         FICheck(FIMethodHasWordArguments(class_getInstanceMethod(FITestMethodShapes.class, @selector(safe:count:)), 9), @"Safe hook shape");

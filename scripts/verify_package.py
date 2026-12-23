@@ -10,7 +10,7 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument("scheme", choices=["rootless", "roothide"])
 parser.add_argument("--empty", action="store_true")
-parser.add_argument("--modules", nargs="*", choices=["Clipboard", "AppJump", "NotiFilter", "AdFilter"], default=["Clipboard", "AppJump", "NotiFilter", "AdFilter"])
+parser.add_argument("--modules", nargs="*", choices=["Clipboard", "AppJump", "NotiFilter", "AdFilter", "Dynamic"], default=["Clipboard", "AppJump", "NotiFilter", "AdFilter", "Dynamic"])
 args = parser.parse_args()
 modules = [] if args.empty else args.modules
 expected_arch = "iphoneos-arm64" if args.scheme == "rootless" else "iphoneos-arm64e"
@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix="fuckios-package-") as temporary:
     binaries = [bundles[0] / "FuckiOSPrefs"]
     tweaks = list(library.glob("MobileSubstrate/DynamicLibraries/*.dylib"))
     module_binaries = {"Clipboard": ["FuckiOSClipboardDaemon.dylib", "FuckiOSClipboardUI.dylib"],
-                       "AppJump": ["FuckiOSAppJump.dylib"], "NotiFilter": ["FuckiOSNotiFilter.dylib"], "AdFilter": ["FuckiOSAdFilter.dylib"]}
+                       "AppJump": ["FuckiOSAppJump.dylib"], "NotiFilter": ["FuckiOSNotiFilter.dylib"], "AdFilter": ["FuckiOSAdFilter.dylib"], "Dynamic": ["FuckiOSDynamic.dylib"]}
     expected = {name for module in modules for name in module_binaries[module]}
     assert {p.name for p in tweaks} == expected, f"Unexpected tweaks: {[p.name for p in tweaks]}"
     for binary in tweaks:

@@ -17,6 +17,7 @@ subprocess.run(["bash", "-n", str(root / "Tests/run.sh")], check=True)
 subprocess.run(["bash", "-n", str(root / "Modules/AppJump/Tests/run.sh")], check=True)
 subprocess.run(["bash", "-n", str(root / "Modules/NotiFilter/Tests/run.sh")], check=True)
 subprocess.run(["bash", "-n", str(root / "Modules/AdFilter/Tests/run.sh")], check=True)
+subprocess.run(["bash", "-n", str(root / "Modules/Dynamic/Tests/run.sh")], check=True)
 for directory in (root / "Common", root / "Prefs", root / "Modules"):
     for path in directory.rglob("*"):
         if path.suffix in {".h", ".m", ".xm"}:

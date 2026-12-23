@@ -18,7 +18,11 @@ ifeq ($(FI_HAS_ADFILTER),1)
 FuckiOSPrefs_FILES += $(wildcard ../Modules/AdFilter/Settings/*.m) \
  ../Modules/AdFilter/Shared/AFRuleEngine.m ../Modules/AdFilter/Shared/AFConfigStore.m
 endif
-FuckiOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP) -DFI_HAS_NOTIFILTER=$(FI_HAS_NOTIFILTER) -DFI_HAS_ADFILTER=$(FI_HAS_ADFILTER)
+ifeq ($(FI_HAS_DYNAMIC),1)
+FuckiOSPrefs_FILES += $(wildcard ../Modules/Dynamic/Settings/*.m) \
+ ../Modules/Dynamic/Shared/DNConfigStore.m ../Modules/Dynamic/Shared/DNState.m
+endif
+FuckiOSPrefs_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS) -DFI_HAS_CLIPBOARD=$(FI_HAS_CLIPBOARD) -DFI_HAS_APPJUMP=$(FI_HAS_APPJUMP) -DFI_HAS_NOTIFILTER=$(FI_HAS_NOTIFILTER) -DFI_HAS_ADFILTER=$(FI_HAS_ADFILTER) -DFI_HAS_DYNAMIC=$(FI_HAS_DYNAMIC)
 FuckiOSPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore
 FuckiOSPrefs_PRIVATE_FRAMEWORKS = Preferences
 FuckiOSPrefs_INSTALL_PATH = /Library/PreferenceBundles

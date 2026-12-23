@@ -150,10 +150,10 @@
             [items addObject:toggle];
             Class controller = NSClassFromString(feature[@"controller"]);
             if (controller) {
-                PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:@"规则与记录" target:self set:NULL get:NULL
+                PSSpecifier *link = [PSSpecifier preferenceSpecifierNamed:feature[@"settingsName"] ?: @"规则与记录" target:self set:NULL get:NULL
                     detail:controller cell:PSLinkCell edit:Nil];
                 link.identifier = [NSString stringWithFormat:@"%@_settings", identifier];
-                [link setProperty:@YES forKey:@"enabled"];
+                [link setProperty:[identifier isEqualToString:@"dynamic"] ? @([self isAvailable:feature]) : @YES forKey:@"enabled"];
                 [items addObject:link];
             }
         }

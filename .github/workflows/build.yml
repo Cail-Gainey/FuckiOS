@@ -105,6 +105,17 @@ jobs:
           mv packages/*.deb packages/isolated-adfilter/
           mv packages/full/*.deb packages/
           rmdir packages/full
+      - name: Build and verify isolated Dynamic
+        run: |
+          mkdir -p packages/full
+          mv packages/*.deb packages/full/
+          make clean FI_MODULES=Dynamic THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          make package FINALPACKAGE=1 FI_MODULES=Dynamic THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          python3 scripts/verify_package.py ${{ matrix.scheme }} --modules Dynamic
+          mkdir -p packages/isolated-dynamic
+          mv packages/*.deb packages/isolated-dynamic/
+          mv packages/full/*.deb packages/
+          rmdir packages/full
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: FuckiOS-${{ matrix.scheme }}

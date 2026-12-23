@@ -28,6 +28,20 @@ static inline NSDictionary *FINotiFilterFeature(void) {
 #define FI_HAS_ADFILTER 1
 #endif
 
+#ifndef FI_HAS_DYNAMIC
+#define FI_HAS_DYNAMIC 1
+#endif
+
+/** 返回灵动岛模块元数据；iOS 16 和宿主硬件/API 探测均通过后才能启用。 */
+static inline NSDictionary *FIDynamicFeature(void) {
+    return @{@"identifier": @"dynamic", @"name": @"灵动岛通知", @"minimumMajor": @16,
+             @"maximumMajorExclusive": @17, @"domain": @"com.gainey.fuckios.dynamic", @"user": @"mobile",
+             @"configKey": @"FuckiOS.Dynamic.Config.v1", @"defaultEnabled": @YES,
+             @"controller": @"DNRootListController", @"notification": @"com.gainey.fuckios.dynamic.configChanged",
+             @"probeRequiredMask": @((1ULL << 0) | (1ULL << 2)), @"wakePasteboard": @NO,
+             @"requiresCapabilityProbe": @YES, @"settingsName": @"显示设置"};
+}
+
 /** 返回剪贴板功能描述，运行时与设置使用同一份元数据。 */
 static inline NSDictionary *FIClipboardFeature(void) {
     return @{@"identifier": @"clipboard", @"name": @"剪贴板拦截", @"minimumMajor": @15,
@@ -78,6 +92,9 @@ static inline NSArray<NSDictionary *> *FIBuiltFeatures(void) {
 #endif
 #if FI_HAS_ADFILTER
     [features addObject:FIAdFilterFeature()];
+#endif
+#if FI_HAS_DYNAMIC
+    [features addObject:FIDynamicFeature()];
 #endif
     return [features copy];
 }
