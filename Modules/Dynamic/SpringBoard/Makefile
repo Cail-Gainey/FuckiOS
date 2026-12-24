@@ -4,5 +4,5 @@ TWEAK_NAME = FuckiOSDynamic
 FuckiOSDynamic_FILES = Tweak.xm DNRuntime.m DNOverlay.m DNPrivate.m \
  ../Shared/DNState.m ../Shared/DNConfigStore.m
 FuckiOSDynamic_CFLAGS = -fobjc-arc -I.. $(FC_SCHEME_CFLAGS)
-FuckiOSDynamic_FRAMEWORKS = Foundation CoreFoundation UIKit QuartzCore
+FuckiOSDynamic_FRAMEWORKS = Foundation CoreFoundation UIKit QuartzCore CoreGraphics
 include $(THEOS_MAKE_PATH)/tweak.mk
