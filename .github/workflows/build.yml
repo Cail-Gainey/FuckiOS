@@ -5,6 +5,17 @@ on:
     tags: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner（容量不足时可切换）
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+      scheme:
+        description: 打包方案
+        type: choice
+        default: both
+        options: [both, roothide, rootless]
 permissions:
   contents: read
 concurrency:
@@ -12,18 +23,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        scheme: [rootless, roothide]
+        scheme: ${{ fromJSON(inputs.scheme == 'roothide' && '["roothide"]' || inputs.scheme == 'rootless' && '["rootless"]' || '["roothide", "rootless"]') }}
     env:
       THEOS: /Users/runner/theos
       THEOS_COMMIT: 1d4b7190cead5f9ae7130724b8d435f449af506f
       SDK_RELEASE: master-146e41f
       GH_TOKEN: ${{ github.token }}
       HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_UPGRADE: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
     steps:
       - name: Select repository object format
         id: repo_format
@@ -39,19 +53,47 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+      - name: Select fixed Xcode and host tools
+        id: host
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+          xcodebuild -version
+          case "$(uname -m)" in
+            x86_64)
+              echo 'ldid_asset=ldid_macosx_x86_64' >> "$GITHUB_OUTPUT"
+              echo 'ldid_sha256=d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6' >> "$GITHUB_OUTPUT"
+              ;;
+            arm64)
+              echo 'ldid_asset=ldid_macosx_arm64' >> "$GITHUB_OUTPUT"
+              echo 'ldid_sha256=99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df' >> "$GITHUB_OUTPUT"
+              ;;
+            *) echo 'Unsupported macOS host architecture' >&2; exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/fuckios-bin"
+          echo "$RUNNER_TEMP/fuckios-bin" >> "$GITHUB_PATH"
       - name: Cache Theos and iOS 16.5 SDK
         id: cache
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-macos15-arm64-1d4b7190-sdk16.5-master146e41f-v1
-      - name: Install fixed toolchain
+          key: theos-${{ inputs.runner || 'macos-26-intel' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
+      - name: Install packaging tools
+        timeout-minutes: 10
+        env:
+          LDID_ASSET: ${{ steps.host.outputs.ldid_asset }}
+          LDID_SHA256: ${{ steps.host.outputs.ldid_sha256 }}
         run: |
-          brew install dpkg
-          gh release download v2.1.5-procursus8 --repo ProcursusTeam/ldid --pattern ldid_macosx_arm64 --dir "$RUNNER_TEMP"
-          echo '99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df  '"$RUNNER_TEMP/ldid_macosx_arm64" | shasum -a 256 -c -
-          chmod +x "$RUNNER_TEMP/ldid_macosx_arm64"
-          sudo install -m 0755 "$RUNNER_TEMP/ldid_macosx_arm64" /opt/homebrew/bin/ldid
+          if ! command -v dpkg >/dev/null || ! command -v dpkg-deb >/dev/null; then
+            brew install --force-bottle dpkg
+          fi
+          dpkg-deb --version
+          gh release download v2.1.5-procursus8 --repo ProcursusTeam/ldid --pattern "$LDID_ASSET" --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$LDID_SHA256" "$RUNNER_TEMP/$LDID_ASSET" | shasum -a 256 -c -
+          install -m 0755 "$RUNNER_TEMP/$LDID_ASSET" "$RUNNER_TEMP/fuckios-bin/ldid"
+          file "$RUNNER_TEMP/fuckios-bin/ldid"
+      - name: Install fixed Theos and SDK
+        timeout-minutes: 15
+        run: |
           if [[ '${{ steps.cache.outputs.cache-hit }}' != 'true' ]]; then
             mkdir -p "$THEOS"
             git -C "$THEOS" init
@@ -70,7 +112,7 @@ jobs:
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-macos15-arm64-1d4b7190-sdk16.5-master146e41f-v1
+          key: theos-${{ inputs.runner || 'macos-26-intel' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
       - name: Validate source and behavior
         run: |
           python3 scripts/check_project.py
@@ -122,9 +164,9 @@ jobs:
           path: packages/**/*.deb
           if-no-files-found: error
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && (inputs.scheme == '' || inputs.scheme == 'both')
     needs: build
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
