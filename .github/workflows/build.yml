@@ -9,8 +9,8 @@ on:
       runner:
         description: macOS runner（容量不足时可切换）
         type: choice
-        default: macos-26-intel
-        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+        default: macos-26
+        options: [macos-26, macos-15]
       scheme:
         description: 打包方案
         type: choice
@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-${{ inputs.runner || 'macos-26-intel' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
+          key: theos-${{ inputs.runner || 'macos-26' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
       - name: Install packaging tools
         timeout-minutes: 10
         env:
@@ -112,7 +112,7 @@ jobs:
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: /Users/runner/theos
-          key: theos-${{ inputs.runner || 'macos-26-intel' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
+          key: theos-${{ inputs.runner || 'macos-26' }}-${{ runner.arch }}-1d4b7190-sdk16.5-master146e41f-v2
       - name: Validate source and behavior
         run: |
           python3 scripts/check_project.py

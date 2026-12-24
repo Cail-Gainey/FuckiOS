@@ -100,9 +100,10 @@ clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     -framework Foundation -framework CoreFoundation -o "$FC_TEST_DIR/prompt-dispatch-tests"
 "$FC_TEST_DIR/prompt-dispatch-tests"
 
-clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
+# Logos 的生产文件按 Objective-C++ 编译，测试提取代码使用相同常量与 ABI 规则。
+clang -x objective-c++ -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
     -I "$FC_TEST_DIR" "$FC_ROOT/Tests/HookInstallationTests.m" \
-    -framework Foundation -o "$FC_TEST_DIR/hook-installation-tests"
+    -framework Foundation -lc++ -o "$FC_TEST_DIR/hook-installation-tests"
 "$FC_TEST_DIR/hook-installation-tests"
 
 clang -fobjc-arc -fblocks -Wall -Wextra -Werror -Wno-unused-parameter \
