@@ -11,6 +11,8 @@ static DNState *gState;
 static DNOverlay *gOverlay;
 static NSMutableDictionary<NSString *, id> *gDestinations;
 static NSMutableDictionary<NSString *, DNNotice *> *gCodes;
+static NSString *gLastMainID;
+static NSString *gLastSecondaryID;
 static void (*gNativePost)(id, SEL, id);
 static BOOL gExpanded;
 
@@ -23,6 +25,7 @@ static void DNRestoreAll(void) {
     [notices addObjectsFromArray:gOverlay.danmakuNotices];
     NSDictionary *destinations = gDestinations.copy;
     [gState clear]; [gDestinations removeAllObjects]; [gCodes removeAllObjects]; [gOverlay hide]; gExpanded = NO;
+    gLastMainID = nil; gLastSecondaryID = nil;
     if (DNIsLocked()) return; // 锁屏保留通知中心记录，不重新展示敏感预览。
     for (DNNotice *notice in notices) {
         id destination = destinations[notice.bundle];
@@ -39,7 +42,9 @@ static BOOL DNRender(void) {
     for (DNNotice *notice in gOverlay.danmakuNotices) [live addObject:notice.bundle];
     for (NSString *bundle in gDestinations.allKeys) if (![live containsObject:bundle]) [gDestinations removeObjectForKey:bundle];
     if (gOverlay.landscape) return YES;
-    return [gOverlay showState:gState config:DNConfigStore.sharedStore.config expanded:gExpanded];
+    BOOL ok = [gOverlay showState:gState config:DNConfigStore.sharedStore.config expanded:gExpanded];
+    if (ok) { gLastMainID = gState.main.identifier; gLastSecondaryID = gState.secondary.identifier; }
+    return ok;
 }
 /** 卡片点击、下拉和极简展开共用同一条业务路径。 */
 static void DNActivate(NSString *bundle, BOOL pull) {
@@ -63,7 +68,7 @@ static void DNActivate(NSString *bundle, BOOL pull) {
 }
 
 void DNHideForLock(void) {
-    void (^hide)(void) = ^{ [gState clear]; [gCodes removeAllObjects]; [gDestinations removeAllObjects]; [gOverlay hide]; gExpanded = NO; };
+    void (^hide)(void) = ^{ [gState clear]; [gCodes removeAllObjects]; [gDestinations removeAllObjects]; [gOverlay hide]; gExpanded = NO; gLastMainID = nil; gLastSecondaryID = nil; };
     if (NSThread.isMainThread) hide(); else dispatch_async(dispatch_get_main_queue(), hide);
 }
 void DNStartRuntime(void) {
@@ -122,10 +127,8 @@ static void DNTick(void) {
         for (NSString *identifier in gCodes.allKeys) if (gCodes[identifier].received + 60 <= now) [gCodes removeObjectForKey:identifier];
         // 没有过期/布局变化时不重建卡片，保持验证码动画和手势连续。
         NSString *main = gState.main.identifier, *secondary = gState.secondary.identifier;
-        static NSString *lastMain, *lastSecondary;
-        if (![main ?: @"" isEqual:lastMain ?: @""] || ![secondary ?: @"" isEqual:lastSecondary ?: @""]) {
+        if (![main ?: @"" isEqual:gLastMainID ?: @""] || ![secondary ?: @"" isEqual:gLastSecondaryID ?: @""]) {
             if (!DNRender()) { DNRestoreAll(); return; }
-            lastMain = main; lastSecondary = secondary;
         }
         if (gState.main || gCodes.count || gOverlay.danmakuNotices.count) DNTick();
     });
@@ -159,6 +162,7 @@ BOOL DNPresent(id destination, id request) {
         BOOL displayed = [gOverlay showState:candidate config:config expanded:NO];
         if (!displayed) { (void)DNRender(); return NO; }
         gState = candidate; gDestinations[notice.bundle] = destination; gExpanded = NO;
+        gLastMainID = gState.main.identifier; gLastSecondaryID = gState.secondary.identifier;
         DNTick(); return YES;
     } @catch (__unused NSException *exception) {
         // 清理可能半创建的窗口；本次请求由 Hook 的原方法展示。

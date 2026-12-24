@@ -193,9 +193,19 @@ static UIView *DNIconContainer(UIImage *image, BOOL isFallback, CGRect frame, CG
     return self;
 }
 
-/** 找到主屏幕的可见场景后才创建窗口，失败时保留系统横幅。 */
+/** 找到主屏幕的可见场景后才创建或唤醒窗口，场景失效时自动重建，失败时保留系统横幅。 */
 - (BOOL)ensureWindow {
-    if (self.window) return self.window.windowScene.activationState == UISceneActivationStateForegroundActive && !self.window.hidden;
+    if (self.window) {
+        UIWindowScene *scene = self.window.windowScene;
+        if (scene && scene.activationState == UISceneActivationStateForegroundActive && scene.screen == UIScreen.mainScreen) {
+            self.window.frame = scene.coordinateSpace.bounds;
+            self.window.windowLevel = UIWindowLevelAlert + 1;
+            if (self.window.hidden) self.window.hidden = NO;
+            return !self.window.hidden && self.window.rootViewController.view.window != nil;
+        }
+        self.window.hidden = YES;
+        self.window = nil;
+    }
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
         UIWindowScene *windowScene = (UIWindowScene *)scene;
@@ -445,10 +455,16 @@ static CGAffineTransform DNPillCollapseTransform(CGRect cardFrame, CGRect pillRe
     [self.window.touchTargets removeObject:card];
     card.userInteractionEnabled = NO;
     CGRect baseFrame = DNBaseFrame(card);
+    NSUInteger generation = self.generation;
     [UIView animateWithDuration:0.22 delay:0 options:UIViewAnimationOptionCurveEaseIn | UIViewAnimationOptionBeginFromCurrentState animations:^{
         card.transform = DNPillCollapseTransform(baseFrame, pillRect);
         card.alpha = 0.0;
-    } completion:^(__unused BOOL finished) { [card removeFromSuperview]; }];
+    } completion:^(__unused BOOL finished) {
+        [card removeFromSuperview];
+        if (generation == self.generation && !self.mainCard && !self.secondaryCard && !self.lanes.count && !self.waiting.count) {
+            self.window.hidden = YES;
+        }
+    }];
 }
 - (BOOL)showState:(DNState *)state config:(NSDictionary *)config expanded:(BOOL)expanded {
     if (!state.main) {
